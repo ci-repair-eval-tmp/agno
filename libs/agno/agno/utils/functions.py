@@ -1,3 +1,4 @@
+import ast
 import json
 from typing import Any, Callable, Dict, Optional, TypeVar
 
@@ -30,8 +31,7 @@ def get_function_call(
         try:
             try:
                 _arguments = json.loads(arguments)
-            except Exception as e:
-                import ast
+            except Exception:
                 _arguments = ast.literal_eval(arguments)
         except Exception as e:
             log_error(f"Unable to decode function arguments:\n{arguments}\nError: {e}")
