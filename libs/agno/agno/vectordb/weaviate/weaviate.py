@@ -201,11 +201,16 @@ class Weaviate(VectorDb):
         filter_expr = Filter.by_property("name").equal(name)
 
         result = collection.data.delete_many(where=filter_expr)
-        
-        log_debug(f"Deleted document by name: '{name}' - {result.successful} documents deleted.")
-        if result.failed > 0:
-            logger.warning(f"Failed to delete (some chunks of) document with name: '{name}' - "
-                           f"Failed {result.failed} out of {result.matches} times. {result.successful} successful deletions.")
+
+        successful = getattr(result, "successful", 0)
+        failed = getattr(result, "failed", 0)
+        matches = getattr(result, "matches", 0)
+        log_debug(f"Deleted document by name: '{name}' - {successful} documents deleted.")
+        if isinstance(failed, int) and failed > 0:
+            logger.warning(
+                f"Failed to delete (some chunks of) document with name: '{name}' - "
+                f"Failed {failed} out of {matches} times. {successful} successful deletions."
+            )
 
     def doc_exists(self, document: Document) -> bool:
         """
@@ -382,24 +387,32 @@ class Weaviate(VectorDb):
             filters (Optional[Dict[str, Any]]): Filters to apply while upserting
         """
         log_debug(f"Upserting {len(documents)} documents into Weaviate.")
-        
-        _docs_to_insert = []
+        if not documents:
+            return
+
+        # Group chunks by document name so a document is only checked and deleted once.
+        documents_by_name: Dict[str, List[Document]] = {}
         for document in documents:
             assert document.name is not None, "Document name must be set for upsert operation."
+            documents_by_name.setdefault(document.name, []).append(document)
 
-            if self.name_exists(document.name):
-                if self.doc_content_changed(document, check_existing=False):
-                    log_debug(f"Document already exists, but content changed. Document will be deleted and added again: {document.name}")
-                    
-                    is_first_or_only_chunk = ("chunk" in document.meta_data and document.meta_data["chunk"] == 1) or ("chunk" not in document.meta_data)
-                    if is_first_or_only_chunk:
-                        self.doc_delete(document.name)
-                    _docs_to_insert.append(document)
-                else:
-                    log_debug(f"Document skipped, content is unchanged: {document.name}")
+        _docs_to_insert: List[Document] = []
+        for name, named_documents in documents_by_name.items():
+            if not self.name_exists(name):
+                _docs_to_insert.extend(named_documents)
+                continue
+
+            if any(self.doc_content_changed(document, check_existing=False) for document in named_documents):
+                log_debug(
+                    f"Document already exists, but content changed. Document will be deleted and added again: {name}"
+                )
+                # Re-insert every chunk so unchanged chunks are not lost and stale chunks are removed.
+                self.doc_delete(name)
+                _docs_to_insert.extend(named_documents)
             else:
-                _docs_to_insert.append(document)
-        self.insert(_docs_to_insert)
+                log_debug(f"Document skipped, content is unchanged: {name}")
+
+        self.insert(_docs_to_insert, filters=filters)
 
     async def async_upsert(self, documents: List[Document], filters: Optional[Dict[str, Any]] = None) -> None:
         """
