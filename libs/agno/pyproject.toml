@@ -305,6 +305,13 @@ asyncio_default_fixture_loop_scope = "function"
 [tool.ruff]
 line-length = 120
 target-version = "py39"
+
+[tool.ruff.lint]
+# Keep linting reproducible across ruff releases. Newer ruff versions have
+# expanded their default rule set, which would otherwise report thousands of
+# pre-existing findings unrelated to the code being changed.
+select = ["E4", "E7", "E9", "F"]
+
 # Ignore `F401` (import violations) in all `__init__.py` files
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]
