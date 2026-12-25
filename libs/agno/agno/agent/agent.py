@@ -82,7 +82,7 @@ class Agent:
     # Session state (stored in the database to persist across runs)
     session_state: Optional[Dict[str, Any]] = None
     search_previous_sessions_history: bool = False
-    number_of_sessions: Optional[int] = None
+    number_of_sessions: int = 3
 
     # --- Agent Context ---
     # Context available for tools and prompt functions
@@ -291,8 +291,8 @@ class Agent:
         session_id: Optional[str] = None,
         session_name: Optional[str] = None,
         session_state: Optional[Dict[str, Any]] = None,
-        search_previous_sessions_history: Optional[bool] = False,
-        number_of_sessions: Optional[int] = None,
+        search_previous_sessions_history: bool = False,
+        number_of_sessions: int = 3,
         context: Optional[Dict[str, Any]] = None,
         add_context: bool = False,
         resolve_context: bool = True,
@@ -5809,7 +5809,6 @@ class Agent:
         """Factory function to create a get_previous_session_messages function.
 
         Args:
-            user_id: The user ID to get sessions for
             number_of_sessions: The last n sessions to be taken from db
 
         Returns:
@@ -5821,7 +5820,7 @@ class Agent:
             USE THIS TOOL ONLY WHEN THE QUESTION IS EITHER "What was my last conversation?" or "What was my last question?" and similar to it.
 
             Args:
-            max_messages_per_session: The number of messages to retrieve from each session (To avoid context length issues)
+                max_messages_per_session: The number of messages to retrieve from each session (To avoid context length issues)
 
             Returns:
                 str: JSON formatted list of message pairs from previous sessions
