@@ -1,7 +1,9 @@
+from __future__ import annotations
+
 import base64
 import json
 import os
-from typing import Any, Dict, Optional, Union
+from typing import Any, Optional, Union
 
 import requests
 
@@ -70,9 +72,9 @@ class BitbucketTools(Toolkit):
         self,
         method: str,
         endpoint: str,
-        params: Optional[Dict[str, Any]] = None,
-        data: Optional[Dict[str, Any]] = None,
-    ) -> Union[str, Dict[str, Any]]:
+        params: Optional[dict[str, Any]] = None,
+        data: Optional[dict[str, Any]] = None,
+    ) -> Union[str, dict[str, Any]]:
         url = f"{self.base_url}{endpoint}"
         response = requests.request(method, url, headers=self.headers, json=data, params=params)
         response.raise_for_status()
@@ -105,7 +107,7 @@ class BitbucketTools(Toolkit):
             repo = self._make_request("GET", f"/repositories/{self.workspace}", params=params)
 
             return json.dumps(repo, indent=2)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f"Error retrieving repository list for workspace {self.workspace}: {str(e)}")
             return json.dumps({"error": str(e)})
 
@@ -120,7 +122,7 @@ class BitbucketTools(Toolkit):
         try:
             repo = self._make_request("GET", f"/repositories/{self.workspace}/{self.repo_slug}")
             return json.dumps(repo, indent=2)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f"Error retrieving repository information for {self.repo_slug}: {str(e)}")
             return json.dumps({"error": str(e)})
 
@@ -150,7 +152,7 @@ class BitbucketTools(Toolkit):
             str: A JSON string containing repository information.
         """
         try:
-            payload: Dict[str, Any] = {
+            payload: dict[str, Any] = {
                 "name": name,
                 "scm": "git",
                 "is_private": is_private,
@@ -163,7 +165,7 @@ class BitbucketTools(Toolkit):
                 payload["project"] = {"key": project}
             repo = self._make_request("POST", f"/repositories/{self.workspace}/{self.repo_slug}", data=payload)
             return json.dumps(repo, indent=2)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f"Error creating repository {self.repo_slug} for {self.workspace}: {str(e)}")
             return json.dumps({"error": str(e)})
 
@@ -201,7 +203,7 @@ class BitbucketTools(Toolkit):
                     commits["values"] = collected_commits[:count]
 
             return json.dumps(commits, indent=2)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f"Error retrieving commits for {self.repo_slug}: {str(e)}")
             return json.dumps({"error": str(e)})
 
@@ -227,7 +229,7 @@ class BitbucketTools(Toolkit):
             )
 
             return json.dumps(pull_requests, indent=2)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f"Error retrieving pull requests for {self.repo_slug}: {str(e)}")
             return json.dumps({"error": str(e)})
 
@@ -245,7 +247,7 @@ class BitbucketTools(Toolkit):
                 "GET", f"/repositories/{self.workspace}/{self.repo_slug}/pullrequests/{pull_request_id}"
             )
             return json.dumps(pull_request, indent=2)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f"Error retrieving pull requests for {self.repo_slug}: {str(e)}")
             return json.dumps({"error": str(e)})
 
@@ -264,7 +266,7 @@ class BitbucketTools(Toolkit):
                 "GET", f"/repositories/{self.workspace}/{self.repo_slug}/pullrequests/{pull_request_id}/diff"
             )
             return diff
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f"Error retrieving changes for pull request {pull_request_id} in {self.repo_slug}: {str(e)}")
             return json.dumps({"error": str(e)})
 
@@ -285,6 +287,6 @@ class BitbucketTools(Toolkit):
             issues = self._make_request("GET", f"/repositories/{self.workspace}/{self.repo_slug}/issues", params=params)
 
             return json.dumps(issues, indent=2)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f"Error retrieving issues for {self.repo_slug}: {str(e)}")
             return json.dumps({"error": str(e)})

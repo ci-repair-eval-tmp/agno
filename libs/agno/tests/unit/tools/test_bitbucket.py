@@ -76,9 +76,10 @@ class TestBitbucketTools:
 
     def test_init_missing_credentials(self):
         """Test initialization fails without credentials."""
-        with patch.dict(os.environ, {}, clear=True):  # Clear all environment variables
-            with pytest.raises(ValueError, match="Username and password or token are required"):
-                BitbucketTools(workspace="test_workspace", repo_slug="test_repo")
+        with patch.dict(os.environ, {}, clear=True), pytest.raises(
+            ValueError, match="Username and password or token are required"
+        ):
+            BitbucketTools(workspace="test_workspace", repo_slug="test_repo")
 
     def test_init_missing_workspace(self, mock_env_vars):
         """Test initialization fails without workspace."""
