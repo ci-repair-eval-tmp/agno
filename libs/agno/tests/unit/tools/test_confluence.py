@@ -8,12 +8,26 @@ from atlassian import Confluence
 
 from agno.tools.confluence import ConfluenceTools
 
+# Methods on the atlassian `Confluence` client that ConfluenceTools relies on.
+CONFLUENCE_CLIENT_METHODS = (
+    "create_page",
+    "get_all_pages_from_space",
+    "get_all_spaces",
+    "get_page_by_title",
+    "update_page",
+)
+
 
 @pytest.fixture
 def mock_confluence():
     """Create a mock Confluence client."""
     with patch("agno.tools.confluence.Confluence") as mock_confluence_class:
-        mock_client = MagicMock(spec=Confluence)
+        # Newer atlassian-python-api releases no longer expose these methods on the
+        # Confluence class, so only constrain the mock when the spec is faithful.
+        if all(method in dir(Confluence) for method in CONFLUENCE_CLIENT_METHODS):
+            mock_client = MagicMock(spec=Confluence)
+        else:
+            mock_client = MagicMock()
         mock_confluence_class.return_value = mock_client
         yield mock_client
 
