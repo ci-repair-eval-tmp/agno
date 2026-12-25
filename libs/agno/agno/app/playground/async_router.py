@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 from dataclasses import asdict
 from io import BytesIO
@@ -5,9 +7,7 @@ from typing import Any, AsyncGenerator, Dict, List, Optional, cast
 from uuid import uuid4
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
-from fastapi.params import Body
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel
 
 from agno.agent.agent import Agent, RunResponse
 from agno.app.playground.operator import (
@@ -104,7 +104,7 @@ async def agent_acontinue_run_streamer(
         async for run_response_chunk in continue_response:
             run_response_chunk = cast(RunResponse, run_response_chunk)
             yield run_response_chunk.to_json()
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         import traceback
 
         traceback.print_exc(limit=3)
@@ -401,9 +401,8 @@ def get_async_playground_router(
     async def continue_agent_run(
         agent_id: str,
         run_id: str,
-        payload: ContinueRunRequest = Body(...),  # Use the Pydantic model
+        payload: ContinueRunRequest,
     ):
-        print(payload)
         logger.debug(
             f"AgentContinueRunRequest: run_id={run_id} session_id={payload.session_id} user_id={payload.user_id} agent_id={agent_id}"
         )
@@ -421,11 +420,11 @@ def get_async_playground_router(
         parsed_run_response = None
         if payload.run_response_data:
             try:
-                # If run_response_data is a dict from Body(None), use it directly
+                # If run_response_data is a dict from the request body, use it directly
                 parsed_run_response = RunResponse.from_dict(payload.run_response_data)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 raise HTTPException(
-                    status_code=400, detail=f"Invalid structure or content for run_response_data: {str(e)}"
+                    status_code=400, detail=f"Invalid structure or content for run_response_data: {e!s}"
                 )
         elif not run_id:  # run_id is still a path parameter and crucial
             raise HTTPException(status_code=400, detail="run_id is required to continue a run.")

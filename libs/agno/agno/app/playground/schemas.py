@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from datetime import datetime
 from typing import Any, Callable, Dict, List, Optional, Union
 from uuid import uuid4
