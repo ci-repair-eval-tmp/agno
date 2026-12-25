@@ -91,7 +91,9 @@ duckdb = ["duckdb"]
 elevenlabs = ["elevenlabs"]
 exa = ["exa_py"]
 fal = ["fal_client"]
-firecrawl = ["firecrawl-py"]
+# firecrawl-py 4.x replaced ScrapeOptions with V1ScrapeOptions and is not compatible
+# with the API used by agno.tools.firecrawl, so keep the dependency on a compatible major.
+firecrawl = ["firecrawl-py<4"]
 github = ["PyGithub"]
 gmail = ["google-api-python-client", "google-auth-httplib2", "google-auth-oauthlib"]
 google_bigquery = ["google-cloud-bigquery"]
