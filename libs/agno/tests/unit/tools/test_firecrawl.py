@@ -5,9 +5,14 @@ import os
 from unittest.mock import Mock, patch
 
 import pytest
-from firecrawl import FirecrawlApp
 
-from agno.tools.firecrawl import FirecrawlTools
+# `firecrawl-py` is an optional dependency. Skip these tests instead of
+# aborting collection of the whole unit test suite when it is unavailable.
+pytest.importorskip("firecrawl")
+
+from firecrawl import FirecrawlApp  # noqa: E402
+
+from agno.tools.firecrawl import FirecrawlTools  # noqa: E402
 
 TEST_API_KEY = os.environ.get("FIRECRAWL_API_KEY", "test_api_key")
 TEST_API_URL = "https://api.firecrawl.dev"
