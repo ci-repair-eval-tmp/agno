@@ -313,9 +313,7 @@ class TeamMemory:
 
         self.classifier.existing_memories = self.memories
         classifier_response = self.classifier.run(input)
-        if classifier_response == "yes":
-            return True
-        return False
+        return (classifier_response or "").strip().lower() == "yes"
 
     async def ashould_update_memory(self, input: str) -> bool:
         """Determines if a message should be added to the memory db."""
@@ -326,9 +324,7 @@ class TeamMemory:
 
         self.classifier.existing_memories = self.memories
         classifier_response = await self.classifier.arun(input)
-        if classifier_response.lower() == "yes":
-            return True
-        return False
+        return (classifier_response or "").strip().lower() == "yes"
 
     def update_memory(self, input: str, force: bool = False) -> Optional[str]:
         """Creates a memory from a message and adds it to the memory db."""
