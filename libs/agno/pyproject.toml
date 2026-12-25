@@ -283,6 +283,12 @@ asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 120
+
+[tool.ruff.lint]
+# Pin the rule set explicitly so newer ruff releases with a broader default
+# (e.g. the full "ALL" family set) do not fail the build on unrelated rules.
+select = ["E4", "E7", "E9", "F"]
+
 # Ignore `F401` (import violations) in all `__init__.py` files
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]
@@ -345,6 +351,7 @@ module = [
   "huggingface_hub.*",
   "ibm_watsonx_ai.*",
   "imghdr.*",
+  "infinity_client.*",
   "jira.*",
   "kubernetes.*",
   "lancedb.*",
