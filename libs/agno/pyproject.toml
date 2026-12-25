@@ -100,7 +100,7 @@ webex = ["webexpythonsdk"]
 mcp = ["mcp"]
 browserbase = ["browserbase", "playwright"]
 agentql = ["agentql"]
-confluence = ["atlassian-python-api"]
+confluence = ["atlassian-python-api<5"]
 zep = ["zep-cloud"]
 google_bigquery = ["google-cloud-bigquery"]
 
