@@ -8,7 +8,11 @@ from agno.utils.log import logger
 try:
     from firecrawl import FirecrawlApp, ScrapeOptions  # type: ignore[attr-defined]
 except ImportError:
-    raise ImportError("`firecrawl-py` not installed. Please install using `pip install firecrawl-py`")
+    try:
+        # firecrawl-py 4.x renamed ScrapeOptions to V1ScrapeOptions.
+        from firecrawl import FirecrawlApp, V1ScrapeOptions as ScrapeOptions  # type: ignore[attr-defined]
+    except ImportError:
+        raise ImportError("`firecrawl-py` not installed. Please install using `pip install firecrawl-py`")
 
 
 class CustomJSONEncoder(json.JSONEncoder):
@@ -136,7 +140,13 @@ class FirecrawlTools(Toolkit):
             params.update(self.search_params)
 
         search_result = self.app.search(query, **params)
-        if search_result.success:
+
+        # Older versions of firecrawl-py return a response with success/error flags,
+        # while newer versions return a response object (or a plain dictionary).
+        if hasattr(search_result, "success") and not search_result.success:
+            return f"Error searching with the Firecrawl tool: {getattr(search_result, 'error', 'Unknown error')}"
+        if hasattr(search_result, "data"):
             return json.dumps(search_result.data, cls=CustomJSONEncoder)
-        else:
-            return "Error searching with the Firecrawl tool: " + search_result.error
+        if hasattr(search_result, "model_dump"):
+            return json.dumps(search_result.model_dump(), cls=CustomJSONEncoder)
+        return json.dumps(search_result, cls=CustomJSONEncoder)
