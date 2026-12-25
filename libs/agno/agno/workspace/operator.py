@@ -1,3 +1,4 @@
+from __future__ import annotations
 from pathlib import Path
 from typing import Dict, List, Optional, cast
 
@@ -508,7 +509,7 @@ def stop_workspace(
     ws_config.set_local_env()
 
     # Get resource groups to delete
-    resource_groups_to_delete: List[InfraResources] = ws_config.get_resources(
+    resource_groups_to_delete: list[InfraResources] = ws_config.get_resources(
         env=target_env,
         infra=target_infra,
         order="delete",
@@ -600,7 +601,7 @@ def update_workspace(
         logger.error("WorkspaceConfig invalid")
         return
 
-    print_heading("Updating workspace: {}".format(str(ws_config.ws_root_path.stem)))
+    print_heading(f"Updating workspace: {str(ws_config.ws_root_path.stem)}")
     logger.debug(f"\ttarget_env   : {target_env}")
     logger.debug(f"\ttarget_infra : {target_infra}")
     logger.debug(f"\ttarget_group : {target_group}")
@@ -615,7 +616,7 @@ def update_workspace(
     ws_config.set_local_env()
 
     # Get resource groups to update
-    resource_groups_to_update: List[InfraResources] = ws_config.get_resources(
+    resource_groups_to_update: list[InfraResources] = ws_config.get_resources(
         env=target_env,
         infra=target_infra,
         order="create",
@@ -689,7 +690,7 @@ def update_workspace(
         )
 
 
-def delete_workspace(agno_config: AgnoCliConfig, ws_to_delete: Optional[List[Path]]) -> None:
+def delete_workspace(agno_config: AgnoCliConfig, ws_to_delete: Optional[list[Path]]) -> None:
     if ws_to_delete is None or len(ws_to_delete) == 0:
         print_heading("No workspaces to delete")
         return
@@ -731,9 +732,9 @@ def set_workspace_as_active(ws_dir_name: Optional[str]) -> None:
             return
         ws_root_path = ws_config.ws_root_path
 
-    ws_dir_is_valid: bool = ws_root_path is not None and ws_root_path.exists() and ws_root_path.is_dir()
+    ws_dir_is_valid: bool = ws_root_path is not None and ws_root_path.is_dir()
     if not ws_dir_is_valid:
-        logger.error("Invalid workspace directory: {}".format(ws_root_path))
+        logger.error(f"Invalid workspace directory: {ws_root_path}")
         return
 
     ######################################################

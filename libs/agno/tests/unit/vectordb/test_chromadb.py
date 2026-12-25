@@ -30,8 +30,11 @@ def chroma_db(mock_embedder):
     # Cleanup after test
     try:
         db.drop()
-    except Exception:
-        pass
+    except ValueError:
+        # Collection may already have been dropped; still clean up the test directory.
+        if os.path.exists(TEST_PATH):
+            shutil.rmtree(TEST_PATH)
+        return
 
     if os.path.exists(TEST_PATH):
         shutil.rmtree(TEST_PATH)

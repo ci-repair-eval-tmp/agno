@@ -26,8 +26,8 @@ def lance_db(mock_embedder):
 
     try:
         db.drop()
-    except Exception:
-        pass
+    except (OSError, RuntimeError, ValueError):
+        shutil.rmtree(TEST_PATH, ignore_errors=True)
 
     if os.path.exists(TEST_PATH):
         shutil.rmtree(TEST_PATH)
