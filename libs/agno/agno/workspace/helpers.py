@@ -23,6 +23,8 @@ def get_workspace_dir_path(ws_root_path: Path) -> Path:
         1. subdirectory: workspace
         2. In a folder defined by the pyproject.toml file
     """
+    import sys
+
     from agno.utils.pyproject import read_pyproject_agno
 
     logger.debug(f"Searching for a workspace directory in {ws_root_path}")
@@ -43,10 +45,10 @@ def get_workspace_dir_path(ws_root_path: Path) -> Path:
                 agno_conf_workspace_dir_path = ws_root_path.joinpath(agno_conf_workspace_dir_str)
             else:
                 logger.error("Workspace directory not specified in pyproject.toml")
-                exit(0)
+                sys.exit(0)
             logger.debug(f"Searching {agno_conf_workspace_dir_path}")
             if agno_conf_workspace_dir_path.exists() and agno_conf_workspace_dir_path.is_dir():
                 return agno_conf_workspace_dir_path
 
     logger.error(f"Could not find a workspace at: {ws_root_path}")
-    exit(0)
+    sys.exit(0)
