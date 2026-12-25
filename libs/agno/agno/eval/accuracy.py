@@ -199,7 +199,6 @@ class AccuracyEval:
 
     def get_evaluator_agent(self) -> Agent:
         """Return the evaluator agent. If not provided, build it based on the evaluator fields and default instructions."""
-
         if self.evaluator_agent is not None:
             # Adding user-provided guidelines and context to the evaluator agent description
             if self.additional_guidelines is not None or self.additional_context is not None:
