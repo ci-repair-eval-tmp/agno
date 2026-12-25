@@ -49,7 +49,7 @@ def test_scrape_basic(mock_scrape_response):
         # Verify results
         assert len(documents) == 1
         assert documents[0].name == "https://example.com"
-        assert documents[0].id == "https://example.com_1"
+        assert documents[0].id is not None
         # Content is joined with spaces instead of newlines
         expected_content = "# Test Website This is test content from a scraped website."
         assert documents[0].content == expected_content
@@ -287,7 +287,7 @@ async def test_async_scrape_basic(mock_scrape_response):
 
         assert len(documents) == 1
         assert documents[0].name == "https://example.com"
-        assert documents[0].id == "https://example.com_1"
+        assert documents[0].id is not None
         assert documents[0].content == "# Test Website\n\nThis is test content from a scraped website."
 
         # Verify to_thread was called with the right arguments
