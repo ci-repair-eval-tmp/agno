@@ -1,6 +1,6 @@
-from typing import List, Optional
+from __future__ import annotations
 
-from git import Union
+from typing import Optional, Union
 
 from agno.agent import Agent, RunResponse  # noqa
 from agno.models.openai import OpenAIChat
@@ -88,7 +88,7 @@ def test_tool_call_custom_tool_untyped_parameters():
 
 
 def test_tool_call_list_parameters():
-    def get_the_weather(cities: List[str]):
+    def get_the_weather(cities: list[str]):
         """
         Get the weather in a city
 
