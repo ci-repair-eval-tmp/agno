@@ -6,8 +6,16 @@ from agno.tools import Toolkit
 from agno.utils.log import logger
 
 try:
-    from firecrawl import FirecrawlApp, ScrapeOptions  # type: ignore[attr-defined]
+    from firecrawl import FirecrawlApp  # type: ignore[attr-defined,import-not-found]
+    import firecrawl  # type: ignore[import-not-found]
 except ImportError:
+    raise ImportError("`firecrawl-py` not installed. Please install using `pip install firecrawl-py`")
+
+# Newer firecrawl releases renamed the v1 options model. Keep the import
+# working so a version drift does not make the whole toolkit (and therefore
+# the test suite) unimportable.
+ScrapeOptions = getattr(firecrawl, "ScrapeOptions", None) or getattr(firecrawl, "V1ScrapeOptions", None)
+if ScrapeOptions is None:
     raise ImportError("`firecrawl-py` not installed. Please install using `pip install firecrawl-py`")
 
 
