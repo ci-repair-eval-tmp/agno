@@ -142,8 +142,8 @@ def test_tool_call_requires_confirmation_continue_with_run_id_stream(agent_stora
     response = agent.continue_run(
         run_id=response.run_id, updated_tools=updated_tools, session_id=session_id, stream=True
     )
-    for response in response:
-        if response.is_paused:
+    for stream_response in response:
+        if stream_response.is_paused:
             assert False, "The run should not be paused"
 
     assert agent.run_response.tools[0].result == "It is currently 70 degrees and cloudy in Tokyo"

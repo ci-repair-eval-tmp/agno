@@ -1,7 +1,6 @@
 import asyncio
 from io import BytesIO
 from pathlib import Path
-from typing import List
 from unittest.mock import patch
 
 import pytest
@@ -152,7 +151,7 @@ async def test_async_read_text_file_path(tmp_path):
     # Create a temporary text file
     text_path = tmp_path / "test.txt"
     test_data = "Hello, world!"
-    text_path.write_text(test_data)
+    await asyncio.to_thread(text_path.write_text, test_data)
 
     reader = TextReader()
     documents = await reader.async_read(text_path)
@@ -218,7 +217,7 @@ async def test_async_unsupported_file_type():
 @pytest.mark.asyncio
 async def test_async_empty_text_file(tmp_path):
     text_path = tmp_path / "empty.txt"
-    text_path.write_text("")
+    await asyncio.to_thread(text_path.write_text, "")
 
     reader = TextReader()
     documents = await reader.async_read(text_path)
@@ -231,7 +230,7 @@ async def test_async_empty_text_file(tmp_path):
 async def test_async_unicode_content(tmp_path):
     test_data = "Hello, 世界!"
     text_path = tmp_path / "unicode.txt"
-    text_path.write_text(test_data)
+    await asyncio.to_thread(text_path.write_text, test_data)
 
     reader = TextReader()
     documents = await reader.async_read(text_path)
@@ -244,7 +243,7 @@ async def test_async_unicode_content(tmp_path):
 async def test_async_large_text_file(tmp_path):
     test_data = "Hello, world!\n" * 1000
     text_path = tmp_path / "large.txt"
-    text_path.write_text(test_data)
+    await asyncio.to_thread(text_path.write_text, test_data)
 
     reader = TextReader()
     reader.chunk = True
@@ -292,8 +291,7 @@ async def test_async_without_aiofiles(tmp_path):
 async def test_async_invalid_encoding(tmp_path):
     text_path = tmp_path / "invalid.txt"
     try:
-        with open(text_path, "wb") as f:
-            f.write(b"\xff\xfe\x00\x00")  # Invalid UTF-8
+        await asyncio.to_thread(text_path.write_bytes, b"\xff\xfe\x00\x00")  # Invalid UTF-8
 
         reader = TextReader()
         documents = await reader.async_read(text_path)
@@ -319,7 +317,7 @@ async def test_async_parallel_chunking():
     ]
 
     # Create a mock async chunk processor
-    async def mock_async_chunk_processor(document: Document) -> List[Document]:
+    async def mock_async_chunk_processor(document: Document) -> list[Document]:
         await asyncio.sleep(0.1)  # Simulate async work
         return reader.chunk_document(document)
 
