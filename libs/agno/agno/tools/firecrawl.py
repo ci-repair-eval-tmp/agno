@@ -6,9 +6,27 @@ from agno.tools import Toolkit
 from agno.utils.log import logger
 
 try:
-    from firecrawl import FirecrawlApp, ScrapeOptions  # type: ignore[attr-defined]
+    from firecrawl import FirecrawlApp  # type: ignore[attr-defined]
 except ImportError:
     raise ImportError("`firecrawl-py` not installed. Please install using `pip install firecrawl-py`")
+
+try:
+    # firecrawl-py < 4
+    from firecrawl import ScrapeOptions  # type: ignore[attr-defined,no-redef]
+except ImportError:
+    try:
+        # firecrawl-py >= 4 renamed `ScrapeOptions` to `V1ScrapeOptions`
+        from firecrawl import V1ScrapeOptions as ScrapeOptions  # type: ignore[attr-defined,no-redef]
+    except ImportError:
+        ScrapeOptions = None  # type: ignore[assignment,misc]
+
+
+def _build_scrape_options(formats: List[str]) -> Any:
+    """Build the scrape options payload in a way that works across firecrawl-py versions."""
+    if ScrapeOptions is None:
+        # Newer SDKs may not expose an equivalent class, send the raw payload instead.
+        return {"formats": formats}
+    return ScrapeOptions(formats=formats)
 
 
 class CustomJSONEncoder(json.JSONEncoder):
@@ -104,7 +122,7 @@ class FirecrawlTools(Toolkit):
         if self.limit or limit:
             params["limit"] = self.limit or limit
         if self.formats:
-            params["scrape_options"] = ScrapeOptions(formats=self.formats)  # type: ignore
+            params["scrape_options"] = _build_scrape_options(self.formats)
 
         params["poll_interval"] = self.poll_interval
 
@@ -132,7 +150,7 @@ class FirecrawlTools(Toolkit):
         if self.limit or limit:
             params["limit"] = self.limit or limit
         if self.formats:
-            params["scrape_options"] = ScrapeOptions(formats=self.formats)  # type: ignore
+            params["scrape_options"] = _build_scrape_options(self.formats)
         if self.search_params:
             params.update(self.search_params)
 

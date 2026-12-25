@@ -1,4 +1,7 @@
+from __future__ import annotations
+
 from os import getenv
+from textwrap import dedent
 from typing import Optional
 
 import requests
@@ -6,12 +9,8 @@ import requests
 from agno.agent.agent import Agent, RunResponse
 from agno.media import Audio, File, Image, Video
 from agno.team.team import Team, TeamRunResponse
-from agno.utils.log import log_info, log_warning
-
-from typing import List
 from agno.tools.function import UserInputField
-
-from textwrap import dedent
+from agno.utils.log import log_info, log_warning
 
 
 try:
@@ -146,7 +145,7 @@ class DiscordClient:
             tool.confirmed = view.value if view.value is not None else False
 
         for tool in run_response.tools_requiring_user_input:
-            input_schema: List[UserInputField] = tool.user_input_schema
+            input_schema: list[UserInputField] = tool.user_input_schema or []
             RequiresUserInputModal = type(
                 "RequiresUserInputModal",
                 (discord.ui.Modal,),

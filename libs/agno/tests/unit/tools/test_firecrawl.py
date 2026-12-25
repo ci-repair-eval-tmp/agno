@@ -5,7 +5,12 @@ import os
 from unittest.mock import Mock, patch
 
 import pytest
-from firecrawl import FirecrawlApp
+
+# The firecrawl SDK is an optional, fast moving dependency: skip this module
+# instead of aborting the whole test session if it is missing or incompatible.
+pytest.importorskip("firecrawl")
+
+from firecrawl import FirecrawlApp  # noqa: E402
 
 from agno.tools.firecrawl import FirecrawlTools
 
