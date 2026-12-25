@@ -96,6 +96,8 @@ def test_get_access_token_reuse(zoom_tools, mock_token_response):
 
 def test_get_access_token_refresh_on_expiry(zoom_tools, mock_token_response):
     """Test token refresh when expired"""
+    from datetime import timezone
+
     with patch("requests.post") as mock_post:
         mock_post.return_value.json.return_value = mock_token_response
         mock_post.return_value.raise_for_status = MagicMock()
@@ -105,7 +107,10 @@ def test_get_access_token_refresh_on_expiry(zoom_tools, mock_token_response):
         assert token1 == "test_access_token"
 
         # Manually expire the token
-        zoom_tools._ZoomTools__token_expiry = datetime.now() - timedelta(seconds=1)
+        zoom_tools._ZoomTools__token_expiry = (
+            datetime.now(tz=timezone.utc).astimezone().replace(tzinfo=None)
+            - timedelta(seconds=1)
+        )
 
         # Should get new token
         token2 = zoom_tools.get_access_token()
