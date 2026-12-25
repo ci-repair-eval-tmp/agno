@@ -6,9 +6,20 @@ from agno.tools import Toolkit
 from agno.utils.log import logger
 
 try:
-    from firecrawl import FirecrawlApp, ScrapeOptions  # type: ignore[attr-defined]
+    from firecrawl import FirecrawlApp  # type: ignore
+except ImportError as exc:
+    raise ImportError("`firecrawl-py` not installed. Please install using `pip install firecrawl-py`") from exc
+
+try:
+    from firecrawl import ScrapeOptions  # type: ignore
 except ImportError:
-    raise ImportError("`firecrawl-py` not installed. Please install using `pip install firecrawl-py`")
+    try:
+        # firecrawl-py 4.x renamed ScrapeOptions to V1ScrapeOptions.
+        from firecrawl import V1ScrapeOptions as ScrapeOptions  # type: ignore
+    except ImportError:
+        # Keep the rest of the tool usable even if a future release removes
+        # the options model. Firecrawl also accepts plain dictionaries.
+        ScrapeOptions = None  # type: ignore
 
 
 class CustomJSONEncoder(json.JSONEncoder):
@@ -104,7 +115,11 @@ class FirecrawlTools(Toolkit):
         if self.limit or limit:
             params["limit"] = self.limit or limit
         if self.formats:
-            params["scrape_options"] = ScrapeOptions(formats=self.formats)  # type: ignore
+            params["scrape_options"] = (
+                ScrapeOptions(formats=self.formats)  # type: ignore
+                if ScrapeOptions is not None
+                else {"formats": self.formats}
+            )
 
         params["poll_interval"] = self.poll_interval
 
@@ -132,7 +147,11 @@ class FirecrawlTools(Toolkit):
         if self.limit or limit:
             params["limit"] = self.limit or limit
         if self.formats:
-            params["scrape_options"] = ScrapeOptions(formats=self.formats)  # type: ignore
+            params["scrape_options"] = (
+                ScrapeOptions(formats=self.formats)  # type: ignore
+                if ScrapeOptions is not None
+                else {"formats": self.formats}
+            )
         if self.search_params:
             params.update(self.search_params)
 

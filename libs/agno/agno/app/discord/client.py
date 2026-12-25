@@ -1,18 +1,14 @@
 from os import getenv
-from typing import Optional
+from textwrap import dedent
+from typing import List, Optional, Union
 
 import requests
 
 from agno.agent.agent import Agent, RunResponse
 from agno.media import Audio, File, Image, Video
 from agno.team.team import Team, TeamRunResponse
-from agno.utils.log import log_info, log_warning
-
-from typing import List
 from agno.tools.function import UserInputField
-
-from textwrap import dedent
-
+from agno.utils.log import log_info, log_warning
 
 try:
     import discord
@@ -24,7 +20,7 @@ except (ImportError, ModuleNotFoundError):
 class RequiresConfirmationView(discord.ui.View):
     def __init__(self):
         super().__init__()
-        self.value = None
+        self.value: Optional[bool] = None
 
     @discord.ui.button(label="Confirm", style=discord.ButtonStyle.primary)
     async def confirm(self, interaction: discord.Interaction, button: discord.ui.Button, ):
@@ -138,15 +134,15 @@ class DiscordClient:
                     )
                     await self._handle_response_in_thread(team_response, thread)
 
-    async def _handle_hitl(self, run_response: RunResponse | TeamRunResponse, thread: discord.Thread):
-        for tool in run_response.tools_requiring_confirmation:
+    async def _handle_hitl(self, run_response: Union[RunResponse, TeamRunResponse], thread: discord.Thread):
+        for tool in run_response.tools_requiring_confirmation:  # type: ignore[union-attr]
             view = RequiresConfirmationView()
             await thread.send(f"Tool requiring confirmation: {tool.tool_name}", view=view)
             await view.wait()
             tool.confirmed = view.value if view.value is not None else False
 
-        for tool in run_response.tools_requiring_user_input:
-            input_schema: List[UserInputField] = tool.user_input_schema
+        for tool in run_response.tools_requiring_user_input:  # type: ignore[union-attr]
+            input_schema: List[UserInputField] = tool.user_input_schema or []
             RequiresUserInputModal = type(
                 "RequiresUserInputModal",
                 (discord.ui.Modal,),
@@ -167,10 +163,12 @@ class DiscordClient:
             await thread.send_modal(RequiresUserInputModal())
 
         if self.agent:
-            return await self.agent.acontinue_run(run_response=run_response, )
+            return await self.agent.acontinue_run(run_response=run_response, )  # type: ignore[arg-type]
         return None
 
-    async def _handle_response_in_thread(self, response: RunResponse, thread: discord.TextChannel):
+    async def _handle_response_in_thread(
+        self, response: Union[RunResponse, TeamRunResponse], thread: discord.TextChannel
+    ):
         if response.is_paused:
             response = await self._handle_hitl(response, thread)
 
