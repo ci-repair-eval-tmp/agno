@@ -95,12 +95,11 @@ class PDFReader(BasePDFReader):
 
     def read(self, pdf: Union[str, Path, IO[Any]]) -> List[Document]:
         try:
-            if isinstance(pdf, str):
-                # Use the full path to ensure uniqueness
-                doc_name = pdf.replace("/", "_").replace(" ", "_")
+            if isinstance(pdf, (str, Path)):
+                # Use the file name, without the extension, as the document name
+                doc_name = Path(pdf).stem.replace(" ", "_")
             else:
-                # Use the full path for file objects as well
-                doc_name = pdf.name.replace("/", "_").replace(" ", "_")
+                doc_name = pdf.name.split(".")[0].replace(" ", "_")
         except Exception:
             doc_name = "pdf"
 
@@ -128,12 +127,11 @@ class PDFReader(BasePDFReader):
 
     async def async_read(self, pdf: Union[str, Path, IO[Any]]) -> List[Document]:
         try:
-            if isinstance(pdf, str):
-                # Use the full path to ensure uniqueness
-                doc_name = pdf.replace("/", "_").replace(" ", "_")
+            if isinstance(pdf, (str, Path)):
+                # Use the file name, without the extension, as the document name
+                doc_name = Path(pdf).stem.replace(" ", "_")
             else:
-                # Use the full path for file objects as well
-                doc_name = pdf.name.replace("/", "_").replace(" ", "_")
+                doc_name = pdf.name.split(".")[0].replace(" ", "_")
         except Exception:
             doc_name = "pdf"
 
