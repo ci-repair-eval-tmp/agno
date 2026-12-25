@@ -1,4 +1,7 @@
+from __future__ import annotations
+
 from os import getenv
+from textwrap import dedent
 from typing import Optional, Union
 
 import requests
@@ -8,25 +11,19 @@ from agno.media import Audio, File, Image, Video
 from agno.team.team import Team, TeamRunResponse
 from agno.utils.log import log_info, log_warning
 
-from typing import List
-from agno.tools.function import UserInputField
-
-from textwrap import dedent
-
 try:
     import discord
-
-except (ImportError, ModuleNotFoundError):
-    print("`discord.py` not installed. Please install using `pip install discord.py`")
+except ImportError:
+    raise ImportError("`discord.py` not installed. Please install using `pip install discord.py`") from None
 
 
 class RequiresConfirmationView(discord.ui.View):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
-        self.value = None
+        self.value: Optional[bool] = None
 
     @discord.ui.button(label="Confirm", style=discord.ButtonStyle.primary)
-    async def confirm(self, interaction: discord.Interaction, button: discord.ui.Button, ):
+    async def confirm(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         self.value = True
         button.disabled = True
         await interaction.response.edit_message(view=self)
@@ -34,22 +31,24 @@ class RequiresConfirmationView(discord.ui.View):
         self.stop()
 
     @discord.ui.button(label="Cancel", style=discord.ButtonStyle.secondary)
-    async def cancel(self, interaction: discord.Interaction, button: discord.ui.Button, ):
+    async def cancel(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         self.value = False
         button.disabled = True
         await interaction.response.edit_message(view=self)
         self.clear_items()
         self.stop()
 
-    async def on_timeout(self):
+    async def on_timeout(self) -> None:
         log_warning("Agent Timeout Error")
 
 
 class DiscordClient:
-    def __init__(self,
-                 agent: Optional[Agent] = None,
-                 team: Optional[Team] = None,
-                 client: Optional[discord.Client] = None):
+    def __init__(
+        self,
+        agent: Optional[Agent] = None,
+        team: Optional[Team] = None,
+        client: Optional[discord.Client] = None,
+    ) -> None:
         self.agent = agent
         self.team = team
         if client is None:
@@ -59,7 +58,7 @@ class DiscordClient:
             self.client = client
         self._setup_events()
 
-    def _setup_events(self):
+    def _setup_events(self) -> None:
         @self.client.event
         async def on_message(message):
             if message.author == self.client.user:
@@ -83,20 +82,18 @@ class DiscordClient:
                 if media_type.startswith("image/"):
                     message_image = media_url
                 elif media_type.startswith("video/"):
-                    req = requests.get(media_url)
+                    req = requests.get(media_url)  # noqa: ASYNC210
                     video = req.content
                     message_video = video
                 elif media_type.startswith("application/"):
-                    req = requests.get(media_url)
+                    req = requests.get(media_url)  # noqa: ASYNC210
                     document = req.content
                     message_file = document
                 elif media_type.startswith("audio/"):
                     message_audio = media_url
 
             log_info(f"processing message:{message_text} \n with media: {media_url} \n url:{message_url}")
-            if isinstance(message.channel, discord.Thread):
-                thread = message.channel
-            elif isinstance(message.channel, discord.channel.DMChannel):
+            if isinstance(message.channel, (discord.Thread, discord.channel.DMChannel)):
                 thread = message.channel
             elif isinstance(message.channel, discord.TextChannel):
                 thread = await message.create_thread(name=f"{message_user}'s thread")
@@ -116,7 +113,6 @@ class DiscordClient:
                         message_text,
                         user_id=message_user_id,
                         session_id=str(thread.id),
-
                         images=[Image(url=message_image)] if message_image else None,
                         videos=[Video(content=message_video)] if message_video else None,
                         audio=[Audio(url=message_audio)] if message_audio else None,
@@ -129,7 +125,6 @@ class DiscordClient:
                         message_text,
                         user_id=message_user_id,
                         session_id=str(thread.id),
-
                         images=[Image(url=message_image)] if message_image else None,
                         videos=[Video(content=message_video)] if message_video else None,
                         audio=[Audio(url=message_audio)] if message_audio else None,
@@ -145,7 +140,7 @@ class DiscordClient:
             tool.confirmed = view.value if view.value is not None else False
 
         # for tool in run_response.tools_requiring_user_input:
-        #     input_schema: List[UserInputField] = tool.user_input_schema
+        #     input_schema: list[UserInputField] = tool.user_input_schema
         #
         #     class RequiresUserInputModal(discord.ui.Modal, title=tool.tool_name):
         #         def __init__(self, ):
@@ -163,11 +158,12 @@ class DiscordClient:
         #     await thread.send_modal(modal)
 
         if self.agent:
-            return await self.agent.acontinue_run(run_response=run_response, )
+            return await self.agent.acontinue_run(run_response=run_response)
         return None
 
-    async def _handle_response_in_thread(self, response: Union[RunResponse, TeamRunResponse],
-                                         thread: discord.TextChannel):
+    async def _handle_response_in_thread(
+        self, response: Union[RunResponse, TeamRunResponse], thread: discord.TextChannel
+    ) -> None:
         if isinstance(response, RunResponse) and response.is_paused:
             response = await self._handle_hitl(response, thread)
 
@@ -178,8 +174,9 @@ class DiscordClient:
 
         await self._send_discord_messages(thread=thread, message=str(response.content))
 
-    async def _send_discord_messages(self, thread: discord.channel, message: str,
-                                     italics: bool = False):  # type: ignore
+    async def _send_discord_messages(
+        self, thread: discord.channel, message: str, italics: bool = False
+    ) -> None:  # type: ignore
         if len(message) < 1500:
             if italics:
                 formatted_message = "\n".join([f"_{line}_" for line in message.split("\n")])
@@ -188,7 +185,7 @@ class DiscordClient:
                 await thread.send(message)  # type: ignore
             return
 
-        message_batches = [message[i: i + 1500] for i in range(0, len(message), 1500)]
+        message_batches = [message[i : i + 1500] for i in range(0, len(message), 1500)]
 
         for i, batch in enumerate(message_batches, 1):
             batch_message = f"[{i}/{len(message_batches)}] {batch}"
@@ -204,5 +201,5 @@ class DiscordClient:
             if not token:
                 raise ValueError("DISCORD_BOT_TOKEN NOT SET")
             return self.client.run(token)
-        except Exception as e:
-            raise ValueError(f"Failed to run Discord client: {str(e)}")
+        except Exception as e:  # noqa: BLE001
+            raise ValueError(f"Failed to run Discord client: {e!s}") from e
