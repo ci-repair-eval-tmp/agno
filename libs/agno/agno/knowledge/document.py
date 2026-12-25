@@ -26,17 +26,17 @@ class DocumentKnowledgeBase(AgentKnowledge):
                 document = item["document"]
                 config = item.get("metadata", {})
                 if config:
-                    log_info(f"Adding metadata {config} to document: {document.name}")
+                    log_info(f"Adding metadata {config} to document: {document.name}")  # type: ignore
                     # Create a copy of the document with updated metadata
                     updated_document = Document(
-                        content=document.content,
-                        id=document.id,
-                        name=document.name,
-                        meta_data={**document.meta_data, **config},
-                        embedder=document.embedder,
-                        embedding=document.embedding,
-                        usage=document.usage,
-                        reranking_score=document.reranking_score,
+                        content=document.content,  # type: ignore
+                        id=document.id,  # type: ignore
+                        name=document.name,  # type: ignore
+                        meta_data={**document.meta_data, **config},  # type: ignore
+                        embedder=document.embedder,  # type: ignore
+                        embedding=document.embedding,  # type: ignore
+                        usage=document.usage,  # type: ignore
+                        reranking_score=document.reranking_score,  # type: ignore
                     )
                     yield [updated_document]
                 else:
@@ -65,17 +65,17 @@ class DocumentKnowledgeBase(AgentKnowledge):
                 document = item["document"]
                 config = item.get("metadata", {})
                 if config:
-                    log_info(f"Adding metadata {config} to document: {document.name}")
+                    log_info(f"Adding metadata {config} to document: {document.name}")  # type: ignore
                     # Create a copy of the document with updated metadata
                     updated_document = Document(
-                        content=document.content,
-                        id=document.id,
-                        name=document.name,
-                        meta_data={**document.meta_data, **config},
-                        embedder=document.embedder,
-                        embedding=document.embedding,
-                        usage=document.usage,
-                        reranking_score=document.reranking_score,
+                        content=document.content,  # type: ignore
+                        id=document.id,  # type: ignore
+                        name=document.name,  # type: ignore
+                        meta_data={**document.meta_data, **config},  # type: ignore
+                        embedder=document.embedder,  # type: ignore
+                        embedding=document.embedding,  # type: ignore
+                        usage=document.usage,  # type: ignore
+                        reranking_score=document.reranking_score,  # type: ignore
                     )
                     yield [updated_document]
                 else:
