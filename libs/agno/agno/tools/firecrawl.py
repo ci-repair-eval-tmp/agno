@@ -6,9 +6,24 @@ from agno.tools import Toolkit
 from agno.utils.log import logger
 
 try:
-    from firecrawl import FirecrawlApp, ScrapeOptions  # type: ignore[attr-defined]
+    from firecrawl import FirecrawlApp  # type: ignore[attr-defined]
+except ImportError as exc:
+    # Preserve the original error: it may be an incompatible firecrawl-py
+    # release rather than a missing package.
+    raise ImportError(
+        "`firecrawl-py` not installed. Please install using `pip install firecrawl-py`"
+    ) from exc
+
+try:
+    from firecrawl import ScrapeOptions  # type: ignore[attr-defined]
 except ImportError:
-    raise ImportError("`firecrawl-py` not installed. Please install using `pip install firecrawl-py`")
+    try:
+        # firecrawl-py 4.x renamed `ScrapeOptions` to `V1ScrapeOptions`.
+        from firecrawl import V1ScrapeOptions as ScrapeOptions  # type: ignore[attr-defined,no-redef]
+    except ImportError:
+        # The installed firecrawl version exposes no scrape options class.
+        # Fall back to sending the formats as a plain mapping.
+        ScrapeOptions = None  # type: ignore[assignment,misc]
 
 
 class CustomJSONEncoder(json.JSONEncoder):
@@ -77,6 +92,14 @@ class FirecrawlTools(Toolkit):
 
         super().__init__(name="firecrawl_tools", tools=tools, **kwargs)
 
+    def _build_scrape_options(self) -> Any:
+        """Build the scrape options object understood by the installed firecrawl version."""
+        if not self.formats:
+            return None
+        if ScrapeOptions is None:
+            return {"formats": self.formats}
+        return ScrapeOptions(formats=self.formats)
+
     def scrape_website(self, url: str) -> str:
         """Use this function to scrape a website using Firecrawl.
 
@@ -103,8 +126,9 @@ class FirecrawlTools(Toolkit):
         params: Dict[str, Any] = {}
         if self.limit or limit:
             params["limit"] = self.limit or limit
-        if self.formats:
-            params["scrape_options"] = ScrapeOptions(formats=self.formats)  # type: ignore
+        scrape_options = self._build_scrape_options()
+        if scrape_options is not None:
+            params["scrape_options"] = scrape_options
 
         params["poll_interval"] = self.poll_interval
 
@@ -131,8 +155,9 @@ class FirecrawlTools(Toolkit):
         params: Dict[str, Any] = {}
         if self.limit or limit:
             params["limit"] = self.limit or limit
-        if self.formats:
-            params["scrape_options"] = ScrapeOptions(formats=self.formats)  # type: ignore
+        scrape_options = self._build_scrape_options()
+        if scrape_options is not None:
+            params["scrape_options"] = scrape_options
         if self.search_params:
             params.update(self.search_params)
 
