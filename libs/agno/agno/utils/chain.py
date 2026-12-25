@@ -23,7 +23,7 @@ class SequentialWorkFlow(Workflow):
     def __or__(self, *others) -> Any:
         return sequential_chain(self, *others)
 
-    def run(self, input_message: str) -> str:
+    def run(self, input_message: str) -> RunResponse:
         """
         Execute the sequential chain flow between multiple agents.
         Logs and raises errors if any agent's response is invalid.
@@ -36,7 +36,7 @@ class SequentialWorkFlow(Workflow):
         all_responses: Dict[str, Any] = {}
 
         try:
-            messages = []
+            messages: List[Any] = []
             # Iterate through the chain of agents
             for index, agent in enumerate(self.agents):
                 key = agent.name or agent.agent_id or f"Agent_{index}"
