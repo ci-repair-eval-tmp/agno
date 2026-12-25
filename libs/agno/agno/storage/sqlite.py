@@ -341,7 +341,7 @@ class SqliteStorage(Storage):
         Get the last N sessions, ordered by created_at descending.
 
         Args:
-            num_history_sessions: Number of most recent sessions to return
+            limit: Number of most recent sessions to return
             user_id: Filter by user ID
             entity_id: Filter by entity ID (agent_id, team_id, or workflow_id)
 
@@ -362,7 +362,7 @@ class SqliteStorage(Storage):
                     elif self.mode == "workflow":
                         stmt = stmt.where(self.table.c.workflow_id == entity_id)
 
-                # Order by created_at desc and limit to num_history_sessions
+                # Order by created_at desc and limit to the requested number of sessions
                 stmt = stmt.order_by(self.table.c.created_at.desc())
                 if limit is not None:
                     stmt = stmt.limit(limit)

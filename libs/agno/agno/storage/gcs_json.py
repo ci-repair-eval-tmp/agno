@@ -152,7 +152,7 @@ class GCSJsonStorage(JsonStorage):
         """Get the last N sessions, ordered by created_at descending.
 
         Args:
-            num_history_sessions: Number of most recent sessions to return
+            limit: Number of most recent sessions to return
             user_id: Filter by user ID
             entity_id: Filter by entity ID (agent_id, team_id, or workflow_id)
 
@@ -185,7 +185,7 @@ class GCSJsonStorage(JsonStorage):
                     logger.error(f"Error reading session from blob {blob.name}: {e}")
                     continue
 
-            # Sort by created_at descending and take only num_history_sessions
+            # Sort by created_at descending and take only the requested number of sessions
             session_data.sort(key=lambda x: x[0], reverse=True)
             if limit is not None:
                 session_data = session_data[:limit]

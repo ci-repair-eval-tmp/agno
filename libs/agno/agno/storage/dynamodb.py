@@ -403,7 +403,7 @@ class DynamoDbStorage(Storage):
         """Get the last N sessions, ordered by created_at descending.
 
         Args:
-            num_history_sessions: Number of most recent sessions to return
+            limit: Number of most recent sessions to return
             user_id: Filter by user ID
             entity_id: Filter by entity ID (agent_id, team_id, or workflow_id)
 
@@ -411,6 +411,8 @@ class DynamoDbStorage(Storage):
             List[Session]: List of most recent sessions
         """
         sessions: List[Session] = []
+        # Only include Limit in the request when a limit is provided; boto3 rejects Limit=None
+        limit_kwargs: Dict[str, Any] = {"Limit": limit} if limit is not None else {}
         try:
             if user_id is not None:
                 if self.mode == "agent":
@@ -419,7 +421,7 @@ class DynamoDbStorage(Storage):
                         KeyConditionExpression=Key("user_id").eq(user_id),
                         ProjectionExpression="session_id, agent_id, user_id, team_session_id, memory, agent_data, session_data, extra_data, created_at, updated_at",
                         ScanIndexForward=False,
-                        Limit=limit if limit is not None else None,
+                        **limit_kwargs,
                     )
                 elif self.mode == "team":
                     response = self.table.query(
@@ -427,7 +429,7 @@ class DynamoDbStorage(Storage):
                         KeyConditionExpression=Key("user_id").eq(user_id),
                         ProjectionExpression="session_id, team_id, user_id, team_session_id, memory, team_data, session_data, extra_data, created_at, updated_at",
                         ScanIndexForward=False,
-                        Limit=limit if limit is not None else None,
+                        **limit_kwargs,
                     )
                 elif self.mode == "workflow":
                     response = self.table.query(
@@ -435,7 +437,7 @@ class DynamoDbStorage(Storage):
                         KeyConditionExpression=Key("user_id").eq(user_id),
                         ProjectionExpression="session_id, workflow_id, user_id, memory, workflow_data, session_data, extra_data, created_at, updated_at",
                         ScanIndexForward=False,
-                        Limit=limit if limit is not None else None,
+                        **limit_kwargs,
                     )
             elif entity_id is not None:
                 if self.mode == "agent":
@@ -444,7 +446,7 @@ class DynamoDbStorage(Storage):
                         KeyConditionExpression=Key("agent_id").eq(entity_id),
                         ProjectionExpression="session_id, agent_id, user_id, team_session_id, memory, agent_data, session_data, extra_data, created_at, updated_at",
                         ScanIndexForward=False,
-                        Limit=limit if limit is not None else None,
+                        **limit_kwargs,
                     )
                 elif self.mode == "team":
                     response = self.table.query(
@@ -452,7 +454,7 @@ class DynamoDbStorage(Storage):
                         KeyConditionExpression=Key("team_id").eq(entity_id),
                         ProjectionExpression="session_id, team_id, user_id, team_session_id, memory, team_data, session_data, extra_data, created_at, updated_at",
                         ScanIndexForward=False,
-                        Limit=limit if limit is not None else None,
+                        **limit_kwargs,
                     )
                 elif self.mode == "workflow":
                     response = self.table.query(
@@ -460,24 +462,24 @@ class DynamoDbStorage(Storage):
                         KeyConditionExpression=Key("workflow_id").eq(entity_id),
                         ProjectionExpression="session_id, workflow_id, user_id, memory, workflow_data, session_data, extra_data, created_at, updated_at",
                         ScanIndexForward=False,
-                        Limit=limit if limit is not None else None,
+                        **limit_kwargs,
                     )
             else:
                 # If no filters, scan the table and sort by created_at
                 if self.mode == "agent":
                     response = self.table.scan(
                         ProjectionExpression="session_id, agent_id, user_id, team_session_id, memory, agent_data, session_data, extra_data, created_at, updated_at",
-                        Limit=limit if limit is not None else None,
+                        **limit_kwargs,
                     )
                 elif self.mode == "team":
                     response = self.table.scan(
                         ProjectionExpression="session_id, team_id, user_id, team_session_id, memory, team_data, session_data, extra_data, created_at, updated_at",
-                        Limit=limit if limit is not None else None,
+                        **limit_kwargs,
                     )
                 elif self.mode == "workflow":
                     response = self.table.scan(
                         ProjectionExpression="session_id, workflow_id, user_id, memory, workflow_data, session_data, extra_data, created_at, updated_at",
-                        Limit=limit if limit is not None else None,
+                        **limit_kwargs,
                     )
 
             items = response.get("Items", [])
