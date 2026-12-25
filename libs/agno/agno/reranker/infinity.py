@@ -9,8 +9,13 @@ try:
     from infinity_client import AuthenticatedClient, Client
     from infinity_client.api.default import rerank
     from infinity_client.models import RerankInput
+
+    INFINITY_CLIENT_INSTALLED = True
 except ImportError:
-    raise ImportError("infinity_client not installed, please run `pip install infinity_client`")
+    # Don't fail at import time: `infinity_client` is an optional dependency and
+    # `agno.reranker` (and therefore every vectordb that imports `Reranker`) must
+    # remain importable without it. Raise only when the reranker is actually used.
+    INFINITY_CLIENT_INSTALLED = False
 
 
 class InfinityReranker(Reranker):
@@ -24,6 +29,8 @@ class InfinityReranker(Reranker):
     _client: Optional[Any] = None
 
     def __init__(self, **kwargs):
+        if not INFINITY_CLIENT_INSTALLED:
+            raise ImportError("infinity_client not installed, please run `pip install infinity_client`")
         super().__init__(**kwargs)
         if self.url:
             self._parse_url()
