@@ -83,7 +83,10 @@ webex = ["webexpythonsdk"]
 mcp = ["mcp"]
 browserbase = ["browserbase", "playwright"]
 agentql = ["agentql"]
-confluence = ["atlassian-python-api"]
+# `atlassian-python-api` 5.x removed the Confluence client methods used by
+# agno/tools/confluence.py (get_all_spaces, get_page_by_title,
+# get_all_pages_from_space, create_page, update_page), so stay on the 4.x line.
+confluence = ["atlassian-python-api<5"]
 zep = ["zep-cloud"]
 
 # Dependencies for Storage
