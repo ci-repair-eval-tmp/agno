@@ -48,8 +48,9 @@ class AzureOpenAITools(Toolkit):
         self.dalle_deployment = dalle_deployment or getenv("AZURE_OPENAI_IMAGE_DEPLOYMENT")
         self.dalle_model = dalle_model
 
-        # Validate DALL-E parameters
-        if self.dalle_deployment and self.dalle_model in self.VALID_MODELS:
+        # Validate DALL-E parameters. Every credential is required to build a usable
+        # endpoint; in particular an endpoint is needed to construct the base URL.
+        if self.api_key and self.azure_endpoint and self.dalle_deployment and self.dalle_model in self.VALID_MODELS:
             # Create and store the base URL
             self.dalle_base_url = f"{self.azure_endpoint}/openai/deployments/{self.dalle_deployment}/images/generations?api-version={self.api_version}"
             # Register the DALL-E tool
@@ -57,6 +58,10 @@ class AzureOpenAITools(Toolkit):
             logger.info("DALL-E tool initialized successfully")
         else:
             logger.error("Missing required DALL-E parameters or invalid model")
+
+    def _is_initialized(self) -> bool:
+        """Return True when all credentials and the DALL-E base URL are available."""
+        return bool(self.api_key and self.azure_endpoint and self.dalle_deployment and hasattr(self, "dalle_base_url"))
 
     def _enforce_valid_dalle_parameters(self, params: Dict[str, Any]) -> Dict[str, Any]:
         """Enforce valid parameters by replacing invalid ones with defaults."""
@@ -125,8 +130,10 @@ class AzureOpenAITools(Toolkit):
             - Invalid style values will be changed to "vivid"
             - For dall-e-3, n will always be set to 1
         """
-        # Check if DALL-E is properly initialized
-        if not hasattr(self, "dalle_base_url"):
+        # Check if DALL-E is properly initialized. The credentials are re-validated
+        # here because the cached base URL alone does not guarantee that the
+        # toolkit still has everything needed to make an authenticated request.
+        if not self._is_initialized():
             return "DALL-E tool not properly initialized. Please check your configuration."
 
         # Enforce valid parameters
