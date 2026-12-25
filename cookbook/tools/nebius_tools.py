@@ -81,4 +81,4 @@ if response.images:
     image_path = Path("tmp") / "nebius_fantasy_landscape_{uuid4()}.png"
     Path("tmp").mkdir(exist_ok=True)
     save_base64_data(response.images[0].content, image_path)
-    print(f"SDXL image saved to {image_path}") 
+    print(f"SDXL image saved to {image_path}")
