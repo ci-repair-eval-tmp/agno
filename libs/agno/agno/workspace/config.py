@@ -1,5 +1,7 @@
+from __future__ import annotations
+
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 from pydantic import BaseModel, ConfigDict
 
@@ -38,20 +40,18 @@ class WorkspaceConfig(BaseModel):
 
     @property
     def workspace_dir_path(self) -> Optional[Path]:
-        if self._workspace_dir_path is None:
-            if self.ws_root_path is not None:
-                from agno.workspace.helpers import get_workspace_dir_path
+        if self._workspace_dir_path is None and self.ws_root_path is not None:
+            from agno.workspace.helpers import get_workspace_dir_path
 
-                self._workspace_dir_path = get_workspace_dir_path(self.ws_root_path)
+            self._workspace_dir_path = get_workspace_dir_path(self.ws_root_path)
         return self._workspace_dir_path
 
     def validate_workspace_settings(self, obj: Any) -> bool:
         if not isinstance(obj, WorkspaceSettings):
-            raise Exception("WorkspaceSettings must be of type WorkspaceSettings")
+            raise ValueError("WorkspaceSettings must be of type WorkspaceSettings")
 
-        if self.ws_root_path is not None and obj.ws_root is not None:
-            if obj.ws_root != self.ws_root_path:
-                raise Exception(f"WorkspaceSettings.ws_root ({obj.ws_root}) must match {self.ws_root_path}")
+        if self.ws_root_path is not None and obj.ws_root is not None and obj.ws_root != self.ws_root_path:
+            raise ValueError(f"WorkspaceSettings.ws_root ({obj.ws_root}) must match {self.ws_root_path}")
         return True
 
     @property
@@ -233,7 +233,7 @@ class WorkspaceConfig(BaseModel):
         env: Optional[str] = None,
         infra: Optional[str] = None,
         order: str = "create",
-    ) -> List[InfraResources]:
+    ) -> list[InfraResources]:
         if not resource_file.exists():
             raise FileNotFoundError(f"File {resource_file} does not exist")
         if not resource_file.is_file():
@@ -262,7 +262,7 @@ class WorkspaceConfig(BaseModel):
         logger.debug(f"**--> Reading Infra resources from {resource_file}")
 
         # Get all infra resources from the file
-        infra_objects: Dict[str, InfraBase] = {}
+        infra_objects: dict[str, InfraBase] = {}
         try:
             # Get all python objects from the file
             python_objects = get_python_objects_from_module(resource_file)
@@ -274,12 +274,12 @@ class WorkspaceConfig(BaseModel):
                         logger.debug(f"Skipping {obj_name}: disabled")
                         continue
                     infra_objects[obj_name] = obj
-        except Exception:
+        except Exception:  # noqa: BLE001
             logger.error(f"Error reading: {resource_file}")
             raise
 
         # Filter resources by infra
-        filtered_infra_objects_by_infra_type: Dict[str, InfraBase] = {}
+        filtered_infra_objects_by_infra_type: dict[str, InfraBase] = {}
         logger.debug(f"Filtering resources for env: {env} | infra: {infra} | order: {order}")
         if infra is None:
             filtered_infra_objects_by_infra_type = infra_objects
@@ -289,7 +289,7 @@ class WorkspaceConfig(BaseModel):
                     filtered_infra_objects_by_infra_type[resource_name] = resource
 
         # Filter resources by env
-        filtered_infra_objects_by_env: Dict[str, InfraBase] = {}
+        filtered_infra_objects_by_env: dict[str, InfraBase] = {}
         if env is None:
             filtered_infra_objects_by_env = filtered_infra_objects_by_infra_type
         else:
@@ -311,7 +311,7 @@ class WorkspaceConfig(BaseModel):
                 resource.set_workspace_settings(temporary_ws_config._workspace_settings)
 
         # Create a list of InfraResources from the filtered resources
-        infra_resources_list: List[InfraResources] = []
+        infra_resources_list: list[InfraResources] = []
         for resource_name, resource in filtered_infra_objects_by_env.items():
             # If the resource is an InfraResources object, add it to the list
             if isinstance(resource, InfraResources):
