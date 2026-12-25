@@ -15,6 +15,8 @@ TEST_PATH = "tmp/test_chromadb"
 @pytest.fixture
 def chroma_db(mock_embedder):
     """Fixture to create and clean up a ChromaDb instance"""
+    from contextlib import suppress
+
     # Ensure the test directory exists with proper permissions
     os.makedirs(TEST_PATH, exist_ok=True)
 
@@ -28,10 +30,8 @@ def chroma_db(mock_embedder):
     yield db
 
     # Cleanup after test
-    try:
+    with suppress(ValueError):
         db.drop()
-    except Exception:
-        pass
 
     if os.path.exists(TEST_PATH):
         shutil.rmtree(TEST_PATH)

@@ -387,10 +387,10 @@ def test_create_scope_collection_exists(couchbase_fts, mock_bucket):
 
 def test_create_scope_error(couchbase_fts, mock_bucket):
     # Then make the create_scope method raise an exception
-    mock_bucket.collections().create_scope.side_effect = Exception("Creation error")
+    mock_bucket.collections().create_scope.side_effect = RuntimeError("Creation error")
 
     # Test that the exception is propagated
-    with pytest.raises(Exception, match="Creation error"):
+    with pytest.raises(RuntimeError, match="Creation error"):
         couchbase_fts._create_collection_and_scope()
 
 
@@ -847,7 +847,7 @@ async def test_async_search_scope_level(couchbase_fts, mock_embedder):
         mock_embedder.get_embedding.assert_called_once_with("test query scope kv")
         mock_get_async_scope.assert_called_once()  # For the search part
         mock_scope_inst.search.assert_called_once()
-        search_args, search_kwargs = mock_scope_inst.search.call_args
+        _search_args, search_kwargs = mock_scope_inst.search.call_args
         assert search_kwargs["options"]["limit"] == 5
 
         # __async_get_doc_from_kv will call get_async_collection then .get for each doc
@@ -872,7 +872,7 @@ async def test_async_search_scope_level(couchbase_fts, mock_embedder):
         mock_embedder.get_embedding.assert_called_once_with("test query filter scope kv")
         mock_get_async_scope.assert_called_once()
         mock_scope_inst.search.assert_called_once()
-        search_args_f, search_kwargs_f = mock_scope_inst.search.call_args
+        _search_args_f, search_kwargs_f = mock_scope_inst.search.call_args
         assert search_kwargs_f["options"]["limit"] == 5
         assert search_kwargs_f["options"]["raw"] == filters
 
@@ -926,7 +926,7 @@ async def test_async_search_cluster_level(couchbase_fts, mock_embedder):
         mock_embedder.get_embedding.assert_called_once_with("cluster query kv")
         mock_get_async_cluster_for_search.assert_called_once()  # For the search part
         mock_cluster_inst.search.assert_called_once()
-        search_args, search_kwargs = mock_cluster_inst.search.call_args
+        _search_args, search_kwargs = mock_cluster_inst.search.call_args
         assert search_kwargs["options"]["limit"] == 3
 
         mock_get_async_collection_for_kv.assert_called_once()
@@ -949,7 +949,7 @@ async def test_async_search_cluster_level(couchbase_fts, mock_embedder):
         mock_embedder.get_embedding.assert_called_once_with("cluster query filter kv")
         mock_get_async_cluster_for_search.assert_called_once()
         mock_cluster_inst.search.assert_called_once()
-        search_args_f, search_kwargs_f = mock_cluster_inst.search.call_args
+        _search_args_f, search_kwargs_f = mock_cluster_inst.search.call_args
         assert search_kwargs_f["options"]["limit"] == 3
         assert search_kwargs_f["options"]["raw"] == filters
 
@@ -992,14 +992,16 @@ async def test_async_drop(couchbase_fts):
         mock_get_async_bucket.reset_mock()
         mock_bucket_inst.collections.reset_mock()
         mock_collections_mgr.drop_collection.reset_mock()
-        mock_collections_mgr.drop_collection.side_effect = Exception("Drop error")
-        with patch.object(couchbase_fts, "async_exists", AsyncMock(return_value=True)) as mock_async_exists:
-            with pytest.raises(Exception, match="Drop error"):
-                await couchbase_fts.async_drop()
-            mock_async_exists.assert_called_once()
-            mock_get_async_bucket.assert_called_once()
-            mock_bucket_inst.collections.assert_called_once()
-            mock_collections_mgr.drop_collection.assert_called_once()
+        mock_collections_mgr.drop_collection.side_effect = RuntimeError("Drop error")
+        with (
+            patch.object(couchbase_fts, "async_exists", AsyncMock(return_value=True)) as mock_async_exists,
+            pytest.raises(RuntimeError, match="Drop error"),
+        ):
+            await couchbase_fts.async_drop()
+        mock_async_exists.assert_called_once()
+        mock_get_async_bucket.assert_called_once()
+        mock_bucket_inst.collections.assert_called_once()
+        mock_collections_mgr.drop_collection.assert_called_once()
 
 
 @pytest.mark.asyncio
