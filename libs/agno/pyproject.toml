@@ -259,6 +259,14 @@ asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 120
+target-version = "py39"
+
+[tool.ruff.lint]
+# Keep the project's historical default rule set. Newer ruff releases enable
+# substantially more rules by default, which is unrelated to this project's
+# style requirements.
+select = ["E4", "E7", "E9", "F"]
+
 # Ignore `F401` (import violations) in all `__init__.py` files
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]
