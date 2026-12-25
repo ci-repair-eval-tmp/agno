@@ -1,4 +1,6 @@
-from typing import Any, Dict, List, Optional
+from __future__ import annotations
+
+from typing import Any, Optional
 
 try:
     from upstash_vector import Index, Vector
@@ -53,7 +55,7 @@ class UpstashVectorDb(VectorDb):
         self.retry_interval: float = retry_interval if retry_interval is not None else 1.0
         self.dimension: Optional[int] = dimension
         self.namespace: str = namespace if namespace is not None else DEFAULT_NAMESPACE
-        self.kwargs: Dict[str, Any] = kwargs
+        self.kwargs: dict[str, Any] = kwargs
         self.use_upstash_embeddings: bool = embedder is None
 
         if embedder is None:
@@ -103,8 +105,8 @@ class UpstashVectorDb(VectorDb):
         try:
             self.index.info()
             return True
-        except Exception as e:
-            logger.error(f"Error checking index existence: {str(e)}")
+        except Exception as e:  # noqa: BLE001
+            logger.error(f"Error checking index existence: {e}")
             return False
 
     def create(self) -> None:
@@ -112,14 +114,12 @@ class UpstashVectorDb(VectorDb):
         logger.warning(
             "Indexes can only be created through the Upstash Console or the developer API. Please create an index before using this vector database."
         )
-        pass
 
     def drop(self) -> None:
         """You can drop indexes via Upstash Console."""
         logger.warning(
             "Indexes can only be dropped through the Upstash Console. Make sure you have an existing index before performing operations."
         )
-        pass
 
     def drop_namespace(self, namespace: Optional[str] = None) -> None:
         """Delete a namespace from the index.
@@ -132,7 +132,7 @@ class UpstashVectorDb(VectorDb):
         else:
             logger.error(f"Namespace {_namespace} does not exist.")
 
-    def get_all_namespaces(self) -> List[str]:
+    def get_all_namespaces(self) -> list[str]:
         """Get all namespaces in the index.
         Returns:
             List[str]: A list of namespaces.
@@ -177,7 +177,7 @@ class UpstashVectorDb(VectorDb):
         return namespace in namespaces
 
     def upsert(
-        self, documents: List[Document], filters: Optional[Dict[str, Any]] = None, namespace: Optional[str] = None
+        self, documents: list[Document], filters: Optional[dict[str, Any]] = None, namespace: Optional[str] = None
     ) -> None:
         """Upsert documents into the index.
 
@@ -196,11 +196,11 @@ class UpstashVectorDb(VectorDb):
 
             document.meta_data["text"] = document.content
 
-            if not self.use_upstash_embeddings:
-                if self.embedder is None:
-                    logger.error("Embedder is None but use_upstash_embeddings is False")
-                    continue
+            if not self.use_upstash_embeddings and self.embedder is None:
+                logger.error("Embedder is None but use_upstash_embeddings is False")
+                continue
 
+            if not self.use_upstash_embeddings:
                 document.embed(embedder=self.embedder)
                 if document.embedding is None:
                     logger.error(f"Failed to generate embedding for document: {document.id}")
@@ -226,7 +226,7 @@ class UpstashVectorDb(VectorDb):
         """
         return True
 
-    def insert(self, documents: List[Document], filters: Optional[Dict[str, Any]] = None) -> None:
+    def insert(self, documents: list[Document], filters: Optional[dict[str, Any]] = None) -> None:
         """Insert documents into the index.
         This method is not supported by Upstash. Use `upsert` instead.
         Args:
@@ -241,9 +241,9 @@ class UpstashVectorDb(VectorDb):
         self,
         query: str,
         limit: int = 5,
-        filters: Optional[Dict[str, Any]] = None,
+        filters: Optional[dict[str, Any]] = None,
         namespace: Optional[str] = None,
-    ) -> List[Document]:
+    ) -> list[Document]:
         """Search for documents in the index.
         Args:
             query (str): The query string to search for.
@@ -315,7 +315,7 @@ class UpstashVectorDb(VectorDb):
         """
         _namespace = self.namespace if namespace is None else namespace
         response = self.index.reset(namespace=_namespace, all=delete_all)
-        return True if response.lower().strip() == "success" else False
+        return response.lower().strip() == "success"
 
     def get_index_info(self) -> InfoResult:
         """Get information about the index.
@@ -328,7 +328,6 @@ class UpstashVectorDb(VectorDb):
         """Optimize the index.
         This method is empty as Upstash automatically optimizes indexes.
         """
-        pass
 
     async def async_name_exists(self, name: str) -> bool:
         raise NotImplementedError(f"Async not supported on {self.__class__.__name__}.")
