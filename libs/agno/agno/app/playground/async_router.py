@@ -7,7 +7,6 @@ from uuid import uuid4
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 from fastapi.params import Body
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel
 
 from agno.agent.agent import Agent, RunResponse
 from agno.app.playground.operator import (
@@ -403,7 +402,6 @@ def get_async_playground_router(
         run_id: str,
         payload: ContinueRunRequest = Body(...),  # Use the Pydantic model
     ):
-        print(payload)
         logger.debug(
             f"AgentContinueRunRequest: run_id={run_id} session_id={payload.session_id} user_id={payload.user_id} agent_id={agent_id}"
         )
@@ -425,7 +423,7 @@ def get_async_playground_router(
                 parsed_run_response = RunResponse.from_dict(payload.run_response_data)
             except Exception as e:
                 raise HTTPException(
-                    status_code=400, detail=f"Invalid structure or content for run_response_data: {str(e)}"
+                    status_code=400, detail=f"Invalid structure or content for run_response_data: {e}"
                 )
         elif not run_id:  # run_id is still a path parameter and crucial
             raise HTTPException(status_code=400, detail="run_id is required to continue a run.")

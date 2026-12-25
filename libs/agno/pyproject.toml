@@ -89,7 +89,7 @@ ddg = ["duckduckgo-search"]
 duckdb = ["duckdb"]
 newspaper = ["newspaper4k", "lxml_html_clean"]
 youtube = ["youtube_transcript_api"]
-firecrawl = ["firecrawl-py"]
+firecrawl = ["firecrawl-py<4"]
 github = ["PyGithub"]
 gmail = ["google-api-python-client", "google-auth-httplib2", "google-auth-oauthlib"]
 googlemaps = ["googlemaps", "google-maps-places"]
@@ -270,6 +270,13 @@ asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 120
+
+[tool.ruff.lint]
+# Keep linting scoped to ruff's historical default rule set. Newer ruff releases
+# add more rule families to the default set, which would turn pre-existing style
+# choices across the repository into CI failures.
+select = ["E4", "E7", "E9", "F"]
+
 # Ignore `F401` (import violations) in all `__init__.py` files
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]
