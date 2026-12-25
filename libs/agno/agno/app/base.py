@@ -17,6 +17,8 @@ from agno.utils.log import log_debug, log_info
 
 
 class BaseAPIApp(ABC):
+    type: Optional[str] = None
+
     def __init__(
         self,
         agent: Optional[Agent] = None,
@@ -45,6 +47,7 @@ class BaseAPIApp(ABC):
         self.app_id: Optional[str] = app_id
         self.name: Optional[str] = name
         self.description = description
+        self.type = type if type is not None else self.type
         self.set_app_id()
 
         if self.agent:
