@@ -597,18 +597,20 @@ class Agent:
         self.stream = self.stream or (stream and self.is_streamable)
         self.stream_intermediate_steps = self.stream_intermediate_steps or (stream_intermediate_steps and self.stream)
         # 1.3 Create a run_id and RunResponse
-        self.run_id = str(uuid4())
-
         # If run_response is None, create a new one
         if run_response is None:
             # For backwards compatibility, still set self.run_response
+            self.run_id = str(uuid4())
             self.run_response = RunResponse(run_id=self.run_id, session_id=session_id, agent_id=self.agent_id)
             run_response = self.run_response
         else:
+            # Keep the agent run_id in sync with the RunResponse supplied by the caller
+            self.run_id = run_response.run_id or str(uuid4())
+            run_response.run_id = self.run_id
             # For backward compatibility, also set self.run_response
             self.run_response = run_response
 
-        log_debug(f"Async Agent Run Start: {run_response.run_id}", center=True)
+        log_debug(f"Agent Run Start: {run_response.run_id}", center=True)
 
         # 2. Update the Model and resolve context
         self.update_model(async_mode=False, user_id=user_id, session_id=session_id)
@@ -1113,7 +1115,7 @@ class Agent:
                     if self.stream and self.stream is True:
                         log_debug("Setting stream=False as response_model is set")
                         self.stream = False
-                    run_response: RunResponse = next(
+                    run_response = next(
                         self._run(
                             message=message,
                             stream=False,
