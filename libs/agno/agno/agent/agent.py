@@ -291,7 +291,7 @@ class Agent:
         session_id: Optional[str] = None,
         session_name: Optional[str] = None,
         session_state: Optional[Dict[str, Any]] = None,
-        search_previous_sessions_history: Optional[bool] = False,
+        search_previous_sessions_history: bool = False,
         number_of_sessions: Optional[int] = None,
         context: Optional[Dict[str, Any]] = None,
         add_context: bool = False,
@@ -5805,7 +5805,7 @@ class Agent:
 
         return effective_filters
 
-    def get_previous_sessions_messages_function(self, number_of_sessions: int = 3) -> Callable:
+    def get_previous_sessions_messages_function(self, number_of_sessions: Optional[int] = 3) -> Callable:
         """Factory function to create a get_previous_session_messages function.
 
         Args:
@@ -5833,7 +5833,7 @@ class Agent:
 
             sessions = self.storage.get_all_sessions(user_id=self.user_id)
             sorted_sessions = sorted(sessions, key=lambda x: x.created_at if x.created_at else 0, reverse=True)
-            selected_sessions = sorted_sessions[:number_of_sessions]
+            selected_sessions = sorted_sessions[: number_of_sessions or 3]
 
             all_messages = []
             seen_message_pairs = set()
