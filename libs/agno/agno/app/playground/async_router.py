@@ -7,7 +7,6 @@ from uuid import uuid4
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 from fastapi.params import Body
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel
 
 from agno.agent.agent import Agent, RunResponse
 from agno.app.playground.operator import (
@@ -403,7 +402,6 @@ def get_async_playground_router(
         run_id: str,
         payload: ContinueRunRequest = Body(...),  # Use the Pydantic model
     ):
-        print(payload)
         logger.debug(
             f"AgentContinueRunRequest: run_id={run_id} session_id={payload.session_id} user_id={payload.user_id} agent_id={agent_id}"
         )
