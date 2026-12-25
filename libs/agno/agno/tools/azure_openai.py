@@ -47,11 +47,16 @@ class AzureOpenAITools(Toolkit):
         # Initialize DALL-E parameters
         self.dalle_deployment = dalle_deployment or getenv("AZURE_OPENAI_IMAGE_DEPLOYMENT")
         self.dalle_model = dalle_model
+        self.dalle_base_url: Optional[str] = None
 
-        # Validate DALL-E parameters
-        if self.dalle_deployment and self.dalle_model in self.VALID_MODELS:
+        # Validate DALL-E parameters. All credentials are required before we can
+        # build a usable request URL or register the tool.
+        if self.api_key and self.azure_endpoint and self.dalle_deployment and self.dalle_model in self.VALID_MODELS:
             # Create and store the base URL
-            self.dalle_base_url = f"{self.azure_endpoint}/openai/deployments/{self.dalle_deployment}/images/generations?api-version={self.api_version}"
+            self.dalle_base_url = (
+                f"{self.azure_endpoint}/openai/deployments/{self.dalle_deployment}"
+                f"/images/generations?api-version={self.api_version}"
+            )
             # Register the DALL-E tool
             self.register(self.generate_image)
             logger.info("DALL-E tool initialized successfully")
@@ -125,8 +130,11 @@ class AzureOpenAITools(Toolkit):
             - Invalid style values will be changed to "vivid"
             - For dall-e-3, n will always be set to 1
         """
-        # Check if DALL-E is properly initialized
-        if not hasattr(self, "dalle_base_url"):
+        # Check if DALL-E is properly initialized. Credentials may have been
+        # removed after construction, so validate them again before using them.
+        dalle_base_url = self.dalle_base_url
+        api_key = self.api_key
+        if not (dalle_base_url and api_key and self.azure_endpoint and self.dalle_deployment):
             return "DALL-E tool not properly initialized. Please check your configuration."
 
         # Enforce valid parameters
@@ -145,8 +153,8 @@ class AzureOpenAITools(Toolkit):
 
         try:
             # Make API request using stored base URL
-            headers = {"api-key": self.api_key, "Content-Type": "application/json"}
-            response = post(self.dalle_base_url, headers=headers, json=params)
+            headers = {"api-key": api_key, "Content-Type": "application/json"}
+            response = post(dalle_base_url, headers=headers, json=params)
 
             if response.status_code != 200:
                 return f"Error {response.status_code}: {response.text}"
