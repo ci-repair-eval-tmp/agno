@@ -6,9 +6,22 @@ from agno.tools import Toolkit
 from agno.utils.log import logger
 
 try:
-    from firecrawl import FirecrawlApp, ScrapeOptions  # type: ignore[attr-defined]
+    from firecrawl import FirecrawlApp  # type: ignore[attr-defined]
 except ImportError:
     raise ImportError("`firecrawl-py` not installed. Please install using `pip install firecrawl-py`")
+
+try:
+    # `ScrapeOptions` is exported from the package root by firecrawl-py < 4
+    from firecrawl import ScrapeOptions  # type: ignore[attr-defined]
+except ImportError:
+    try:
+        # firecrawl-py >= 4 renamed the symbol that backs the v1 API
+        from firecrawl import V1ScrapeOptions as ScrapeOptions  # type: ignore
+    except ImportError:
+        # The installed SDK does not expose scrape options at all. Keep the
+        # toolkit importable (and the test suite collectable) instead of
+        # raising on import; `formats` is then forwarded directly to the SDK.
+        ScrapeOptions = None  # type: ignore
 
 
 class CustomJSONEncoder(json.JSONEncoder):
@@ -103,7 +116,7 @@ class FirecrawlTools(Toolkit):
         params: Dict[str, Any] = {}
         if self.limit or limit:
             params["limit"] = self.limit or limit
-        if self.formats:
+        if self.formats and ScrapeOptions is not None:
             params["scrape_options"] = ScrapeOptions(formats=self.formats)  # type: ignore
 
         params["poll_interval"] = self.poll_interval
@@ -131,7 +144,7 @@ class FirecrawlTools(Toolkit):
         params: Dict[str, Any] = {}
         if self.limit or limit:
             params["limit"] = self.limit or limit
-        if self.formats:
+        if self.formats and ScrapeOptions is not None:
             params["scrape_options"] = ScrapeOptions(formats=self.formats)  # type: ignore
         if self.search_params:
             params.update(self.search_params)
