@@ -99,7 +99,7 @@ webex = ["webexpythonsdk"]
 mcp = ["mcp"]
 browserbase = ["browserbase", "playwright"]
 agentql = ["agentql"]
-confluence = ["atlassian-python-api"]
+confluence = ["atlassian-python-api<5.0.0"]
 zep = ["zep-cloud"]
 google_bigquery = ["google-cloud-bigquery"]
 
@@ -257,6 +257,14 @@ asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 120
+
+# Pin the rule selection explicitly. Ruff's default rule set changes between
+# releases (and can be enabled implicitly), which makes `ruff check` results
+# depend on whichever ruff version happens to be installed. Keep the historical
+# default selection so linting stays reproducible.
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+
 # Ignore `F401` (import violations) in all `__init__.py` files
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]
