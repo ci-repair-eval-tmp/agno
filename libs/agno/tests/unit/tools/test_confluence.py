@@ -13,7 +13,19 @@ from agno.tools.confluence import ConfluenceTools
 def mock_confluence():
     """Create a mock Confluence client."""
     with patch("agno.tools.confluence.Confluence") as mock_confluence_class:
-        mock_client = MagicMock(spec=Confluence)
+        # A spec'd mock only allows attributes that exist on the installed
+        # Confluence class. Newer atlassian-python-api releases (5.x) removed
+        # legacy methods such as get_all_spaces/create_page/update_page, so only
+        # use the real class as the spec when it exposes the methods under test.
+        required_methods = (
+            "get_all_spaces",
+            "get_page_by_title",
+            "get_all_pages_from_space",
+            "create_page",
+            "update_page",
+        )
+        spec = Confluence if all(hasattr(Confluence, method) for method in required_methods) else None
+        mock_client = MagicMock(spec=spec)
         mock_confluence_class.return_value = mock_client
         yield mock_client
 
