@@ -100,7 +100,11 @@ webex = ["webexpythonsdk"]
 mcp = ["mcp"]
 browserbase = ["browserbase", "playwright"]
 agentql = ["agentql"]
-confluence = ["atlassian-python-api"]
+# Pinned to the 3.x series that ConfluenceTools' adapter contract is written
+# against. Newer majors (CI resolved atlassian-python-api 5.0.3) no longer expose
+# get_all_spaces, get_page_by_title, get_all_pages_from_space, create_page or
+# update_page, which breaks the tool and its unit tests.
+confluence = ["atlassian-python-api<4"]
 zep = ["zep-cloud"]
 google_bigquery = ["google-cloud-bigquery"]
 
@@ -259,6 +263,13 @@ asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 120
+
+# Select the rule set explicitly so that `ruff check` does not silently change
+# meaning when a newer ruff release broadens its defaults. These are the
+# historical ruff defaults and the rules this repository is kept clean under.
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+
 # Ignore `F401` (import violations) in all `__init__.py` files
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]
