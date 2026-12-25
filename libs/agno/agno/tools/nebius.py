@@ -1,12 +1,12 @@
 from os import getenv
-from typing import Optional
+from typing import Any, Dict, Optional
 from uuid import uuid4
 
 from agno.agent import Agent
 from agno.media import ImageArtifact
 from agno.models.nebius import Nebius
 from agno.tools import Toolkit
-from agno.utils.log import log_debug, log_error, log_warning
+from agno.utils.log import log_error, log_warning
 
 
 class NebiusTools(Toolkit):
@@ -47,12 +47,8 @@ class NebiusTools(Toolkit):
         self.image_quality = image_quality
         self.image_size = image_size
         self.image_style = image_style
-        
-        self.nebius = Nebius(
-            api_key=self.api_key,
-            base_url=self.base_url,
-            id=self.image_model
-        )
+
+        self.nebius = Nebius(api_key=self.api_key, base_url=self.base_url, id=self.image_model)
 
         self.register(self.generate_image)
 
@@ -71,7 +67,7 @@ class NebiusTools(Toolkit):
             A message indicating success or failure.
         """
         try:
-            extra_params = {
+            extra_params: Dict[str, Any] = {
                 "size": self.image_size,
                 "quality": self.image_quality,
                 "style": self.image_style,
@@ -94,18 +90,18 @@ class NebiusTools(Toolkit):
                 log_warning("Nebius API did not return any data.")
                 return "Failed to generate image: No data received from API."
             if hasattr(data, "b64_json") and data.b64_json:
-                image_base64 = data.b64_json
+                image_base64 = str(data.b64_json)
                 media_id = str(uuid4())
                 agent.add_image(
                     ImageArtifact(
                         id=media_id,
-                        content=image_base64,
+                        content=image_base64.encode(),
                         mime_type="image/png",
-                        original_prompt=prompt
+                        original_prompt=prompt,
                     )
                 )
                 return "Image generated successfully."
             return "Failed to generate image: No content received from API."
         except Exception as e:
             log_error(f"Failed to generate image using {self.image_model}: {e}")
-            return f"Failed to generate image: {e}" 
+            return f"Failed to generate image: {e}"
