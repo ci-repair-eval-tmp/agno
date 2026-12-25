@@ -4,7 +4,6 @@ import json
 from unittest.mock import MagicMock, patch
 
 import pytest
-from atlassian import Confluence
 
 from agno.tools.confluence import ConfluenceTools
 
@@ -13,7 +12,11 @@ from agno.tools.confluence import ConfluenceTools
 def mock_confluence():
     """Create a mock Confluence client."""
     with patch("agno.tools.confluence.Confluence") as mock_confluence_class:
-        mock_client = MagicMock(spec=Confluence)
+        # Do not bind the mock to the installed atlassian-python-api `Confluence`
+        # class: its API surface changes between releases (e.g. the 5.x client no
+        # longer exposes get_all_spaces/get_page_by_title/create_page/update_page),
+        # which makes `spec=Confluence` fail while configuring the mock.
+        mock_client = MagicMock()
         mock_confluence_class.return_value = mock_client
         yield mock_client
 
