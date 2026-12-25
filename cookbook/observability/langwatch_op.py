@@ -6,7 +6,6 @@ This example shows how to instrument your agno agent and send traces to LangWatc
 3. Set your LangWatch API key as an environment variables:
   - export LANGWATCH_API_KEY=<your-key>
 """
-import os
 import langwatch
 
 from agno.agent import Agent

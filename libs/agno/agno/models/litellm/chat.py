@@ -1,7 +1,10 @@
+from __future__ import annotations
+
 import json
+from collections.abc import AsyncIterator, Iterator, Mapping
 from dataclasses import dataclass
 from os import getenv
-from typing import Any, AsyncIterator, Dict, Iterator, List, Mapping, Optional, Type, Union
+from typing import Any, Optional, Union
 
 from pydantic import BaseModel
 
@@ -36,7 +39,7 @@ class LiteLLM(Model):
     max_tokens: Optional[int] = None
     temperature: float = 0.7
     top_p: float = 1.0
-    request_params: Optional[Dict[str, Any]] = None
+    request_params: Optional[dict[str, Any]] = None
 
     client: Optional[Any] = None
 
@@ -68,7 +71,7 @@ class LiteLLM(Model):
         self.client = litellm
         return self.client
 
-    def _format_messages(self, messages: List[Message]) -> List[Dict[str, Any]]:
+    def _format_messages(self, messages: list[Message]) -> list[dict[str, Any]]:
         """Format messages for LiteLLM API."""
         formatted_messages = []
         for m in messages:
@@ -127,14 +130,14 @@ class LiteLLM(Model):
 
         return formatted_messages
 
-    def get_request_params(self, tools: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
+    def get_request_params(self, tools: Optional[list[dict[str, Any]]] = None) -> dict[str, Any]:
         """
         Returns keyword arguments for API requests.
 
         Returns:
             Dict[str, Any]: The API kwargs for the model.
         """
-        base_params: Dict[str, Any] = {
+        base_params: dict[str, Any] = {
             "model": self.id,
             "temperature": self.temperature,
             "top_p": self.top_p,
@@ -151,7 +154,7 @@ class LiteLLM(Model):
             base_params["tool_choice"] = "auto"
 
         # Add additional request params if provided
-        request_params: Dict[str, Any] = {k: v for k, v in base_params.items() if v is not None}
+        request_params: dict[str, Any] = {k: v for k, v in base_params.items() if v is not None}
         if self.request_params:
             request_params.update(self.request_params)
 
@@ -161,10 +164,10 @@ class LiteLLM(Model):
 
     def invoke(
         self,
-        messages: List[Message],
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
-        tools: Optional[List[Dict[str, Any]]] = None,
-        tool_choice: Optional[Union[str, Dict[str, Any]]] = None,
+        messages: list[Message],
+        response_format: Optional[Union[dict, type[BaseModel]]] = None,
+        tools: Optional[list[dict[str, Any]]] = None,
+        tool_choice: Optional[Union[str, dict[str, Any]]] = None,
     ) -> Mapping[str, Any]:
         """Sends a chat completion request to the LiteLLM API."""
         completion_kwargs = self.get_request_params(tools=tools)
@@ -173,10 +176,10 @@ class LiteLLM(Model):
 
     def invoke_stream(
         self,
-        messages: List[Message],
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
-        tools: Optional[List[Dict[str, Any]]] = None,
-        tool_choice: Optional[Union[str, Dict[str, Any]]] = None,
+        messages: list[Message],
+        response_format: Optional[Union[dict, type[BaseModel]]] = None,
+        tools: Optional[list[dict[str, Any]]] = None,
+        tool_choice: Optional[Union[str, dict[str, Any]]] = None,
     ) -> Iterator[Mapping[str, Any]]:
         """Sends a streaming chat completion request to the LiteLLM API."""
         completion_kwargs = self.get_request_params(tools=tools)
@@ -187,10 +190,10 @@ class LiteLLM(Model):
 
     async def ainvoke(
         self,
-        messages: List[Message],
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
-        tools: Optional[List[Dict[str, Any]]] = None,
-        tool_choice: Optional[Union[str, Dict[str, Any]]] = None,
+        messages: list[Message],
+        response_format: Optional[Union[dict, type[BaseModel]]] = None,
+        tools: Optional[list[dict[str, Any]]] = None,
+        tool_choice: Optional[Union[str, dict[str, Any]]] = None,
     ) -> Mapping[str, Any]:
         """Sends an asynchronous chat completion request to the LiteLLM API."""
         completion_kwargs = self.get_request_params(tools=tools)
@@ -199,10 +202,10 @@ class LiteLLM(Model):
 
     async def ainvoke_stream(
         self,
-        messages: List[Message],
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
-        tools: Optional[List[Dict[str, Any]]] = None,
-        tool_choice: Optional[Union[str, Dict[str, Any]]] = None,
+        messages: list[Message],
+        response_format: Optional[Union[dict, type[BaseModel]]] = None,
+        tools: Optional[list[dict[str, Any]]] = None,
+        tool_choice: Optional[Union[str, dict[str, Any]]] = None,
     ) -> AsyncIterator[Any]:
         """Sends an asynchronous streaming chat request to the LiteLLM API."""
         completion_kwargs = self.get_request_params(tools=tools)
@@ -216,7 +219,7 @@ class LiteLLM(Model):
             async_stream = await self.get_client().acompletion(**completion_kwargs)
             async for chunk in async_stream:
                 yield chunk
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_error(f"Error in streaming response: {e}")
             raise
 
@@ -289,7 +292,7 @@ class LiteLLM(Model):
         return model_response
 
     @staticmethod
-    def parse_tool_calls(tool_calls_data: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    def parse_tool_calls(tool_calls_data: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """
         Build tool calls from streamed tool call data.
 
@@ -304,7 +307,7 @@ class LiteLLM(Model):
             return []
 
         # Group tool calls by index
-        tool_calls_by_index: Dict[int, Dict[str, Any]] = {}
+        tool_calls_by_index: dict[int, dict[str, Any]] = {}
 
         for tc in tool_calls_data:
             # Get index (default to 0)

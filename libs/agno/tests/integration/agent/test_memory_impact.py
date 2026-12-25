@@ -1,6 +1,5 @@
 import gc
 import tracemalloc
-from typing import List, Tuple
 
 from agno.agent.agent import Agent
 from agno.models.openai.chat import OpenAIChat

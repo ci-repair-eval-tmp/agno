@@ -1,6 +1,7 @@
 """Test custom execution functions in workflows."""
 
-from typing import Iterator, Union
+from collections.abc import Iterator
+from typing import Union
 
 import pytest
 
@@ -147,9 +148,7 @@ def test_custom_execution_streaming(workflow_storage):
     )
 
     # Collect streaming events
-    events = []
-    for event in workflow.run(message="AI market trends", stream=True):
-        events.append(event)
+    events = list(workflow.run(message="AI market trends", stream=True))
 
     # Verify streaming events were generated
     assert len(events) > 0
@@ -168,7 +167,7 @@ def test_custom_execution_with_error_handling(workflow_storage):
         try:
             raise ValueError("Custom execution failed!")
         except ValueError as e:
-            return f"Error occurred: {str(e)}"
+            return f"Error occurred: {e}"
 
     workflow = Workflow(
         name="Failing Custom Execution Workflow",
@@ -299,9 +298,7 @@ async def test_async_custom_execution_streaming(workflow_storage):
     )
 
     # Collect async streaming events
-    events = []
-    async for event in await workflow.arun(message="Async AI trends", stream=True):
-        events.append(event)
+    events = [event async for event in await workflow.arun(message="Async AI trends", stream=True)]
 
     # Verify streaming events were generated
     assert len(events) > 0
@@ -397,7 +394,6 @@ def test_custom_execution_with_none_return(workflow_storage):
     def none_return_execution(workflow: Workflow, execution_input: WorkflowExecutionInput) -> None:
         """Custom execution that returns None."""
         # Function that performs side effects but returns None
-        pass
 
     workflow = Workflow(
         name="None Return Custom Execution",

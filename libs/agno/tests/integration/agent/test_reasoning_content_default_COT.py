@@ -1,3 +1,4 @@
+# ruff: noqa: N999
 """Test for reasoning_content generation in different Agent configurations.
 
 This test verifies that reasoning_content is properly populated in the RunResponse
