@@ -48,10 +48,16 @@ class AzureOpenAITools(Toolkit):
         self.dalle_deployment = dalle_deployment or getenv("AZURE_OPENAI_IMAGE_DEPLOYMENT")
         self.dalle_model = dalle_model
 
-        # Validate DALL-E parameters
-        if self.dalle_deployment and self.dalle_model in self.VALID_MODELS:
+        # Validate DALL-E parameters and required credentials
+        if (
+            self.api_key
+            and self.azure_endpoint
+            and self.dalle_deployment
+            and self.dalle_model in self.VALID_MODELS
+        ):
             # Create and store the base URL
-            self.dalle_base_url = f"{self.azure_endpoint}/openai/deployments/{self.dalle_deployment}/images/generations?api-version={self.api_version}"
+            endpoint = self.azure_endpoint.rstrip("/")
+            self.dalle_base_url = f"{endpoint}/openai/deployments/{self.dalle_deployment}/images/generations?api-version={self.api_version}"
             # Register the DALL-E tool
             self.register(self.generate_image)
             logger.info("DALL-E tool initialized successfully")
@@ -125,8 +131,15 @@ class AzureOpenAITools(Toolkit):
             - Invalid style values will be changed to "vivid"
             - For dall-e-3, n will always be set to 1
         """
-        # Check if DALL-E is properly initialized
-        if not hasattr(self, "dalle_base_url"):
+        # Check if DALL-E is properly initialized. Credentials can be cleared after
+        # initialization, so checking the derived URL alone is not sufficient.
+        if (
+            not self.api_key
+            or not self.azure_endpoint
+            or not self.dalle_deployment
+            or self.dalle_model not in self.VALID_MODELS
+            or not getattr(self, "dalle_base_url", None)
+        ):
             return "DALL-E tool not properly initialized. Please check your configuration."
 
         # Enforce valid parameters
