@@ -6,9 +6,20 @@ from agno.tools import Toolkit
 from agno.utils.log import logger
 
 try:
-    from firecrawl import FirecrawlApp, ScrapeOptions  # type: ignore[attr-defined]
+    from firecrawl import FirecrawlApp  # type: ignore[attr-defined]
 except ImportError:
     raise ImportError("`firecrawl-py` not installed. Please install using `pip install firecrawl-py`")
+
+try:
+    from firecrawl import ScrapeOptions  # type: ignore[attr-defined]
+except ImportError:
+    # `firecrawl-py` >= 2 no longer exports `ScrapeOptions` at the package root,
+    # it is exposed as `V1ScrapeOptions` instead. Fall back to it so that a newer
+    # (unpinned) release does not break importing this module.
+    try:
+        from firecrawl import V1ScrapeOptions as ScrapeOptions  # type: ignore[attr-defined]
+    except ImportError:
+        ScrapeOptions = None  # type: ignore[assignment,misc]
 
 
 class CustomJSONEncoder(json.JSONEncoder):
@@ -77,6 +88,15 @@ class FirecrawlTools(Toolkit):
 
         super().__init__(name="firecrawl_tools", tools=tools, **kwargs)
 
+    def _build_scrape_options(self) -> Any:
+        """Build the `ScrapeOptions` object expected by the installed `firecrawl-py` version."""
+        if ScrapeOptions is None:
+            raise ImportError(
+                "The installed `firecrawl-py` version does not provide `ScrapeOptions`. "
+                "Please install `firecrawl-py<2` using `pip install \"firecrawl-py<2\"`."
+            )
+        return ScrapeOptions(formats=self.formats)
+
     def scrape_website(self, url: str) -> str:
         """Use this function to scrape a website using Firecrawl.
 
@@ -104,7 +124,7 @@ class FirecrawlTools(Toolkit):
         if self.limit or limit:
             params["limit"] = self.limit or limit
         if self.formats:
-            params["scrape_options"] = ScrapeOptions(formats=self.formats)  # type: ignore
+            params["scrape_options"] = self._build_scrape_options()  # type: ignore
 
         params["poll_interval"] = self.poll_interval
 
@@ -132,7 +152,7 @@ class FirecrawlTools(Toolkit):
         if self.limit or limit:
             params["limit"] = self.limit or limit
         if self.formats:
-            params["scrape_options"] = ScrapeOptions(formats=self.formats)  # type: ignore
+            params["scrape_options"] = self._build_scrape_options()  # type: ignore
         if self.search_params:
             params.update(self.search_params)
 
