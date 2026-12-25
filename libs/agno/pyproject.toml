@@ -81,7 +81,11 @@ webex = ["webexpythonsdk"]
 mcp = ["mcp"]
 browserbase = ["browserbase", "playwright"]
 agentql = ["agentql"]
-confluence = ["atlassian-python-api"]
+# Pinned: agno.tools.confluence relies on Confluence.get_all_spaces, get_page_by_title,
+# get_all_pages_from_space, create_page and update_page, which are not available in
+# atlassian-python-api 4.x/5.x. Without a constraint, a fresh resolve picks them up and
+# the Confluence tools (and their tests) break.
+confluence = ["atlassian-python-api<4"]
 zep = ["zep-cloud"]
 
 # Dependencies for Storage
@@ -233,6 +237,13 @@ asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 120
+target-version = "py39"
+
+[tool.ruff.lint]
+# Pin the rule set explicitly instead of relying on ruff's defaults, so that installing a
+# newer ruff cannot silently turn a green lint gate into a wall of new diagnostics.
+select = ["E4", "E7", "E9", "F"]
+
 # Ignore `F401` (import violations) in all `__init__.py` files
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]
