@@ -5,7 +5,7 @@ import inspect
 from dataclasses import dataclass, field, fields
 from os import getenv
 from types import GeneratorType
-from typing import Any, AsyncGenerator, AsyncIterator, Callable, Dict, List, Optional, Union, cast, get_args
+from typing import Any, AsyncIterator, Callable, Dict, List, Optional, Union, cast, get_args
 from uuid import uuid4
 
 from pydantic import BaseModel
@@ -22,6 +22,29 @@ from agno.storage.session.workflow import WorkflowSession
 from agno.utils.common import nested_model_dump
 from agno.utils.log import log_debug, log_warning, logger, set_log_level_to_debug, set_log_level_to_info
 from agno.utils.merge_dict import merge_dictionaries
+
+
+class AwaitableAsyncIterator(AsyncIterator[Any]):
+    """An async iterator that can also be awaited.
+
+    Async generator workflows can be consumed directly with ``async for`` or
+    awaited first and then consumed, keeping both usage patterns working.
+    """
+
+    def __init__(self, iterator: AsyncIterator[Any]):
+        self._iterator = iterator
+
+    def __aiter__(self) -> AsyncIterator[Any]:
+        return self._iterator
+
+    async def __anext__(self) -> Any:
+        return await self._iterator.__anext__()
+
+    def __await__(self) -> collections.abc.Generator[Any, None, "AwaitableAsyncIterator"]:
+        async def _return_self() -> "AwaitableAsyncIterator":
+            return self
+
+        return _return_self().__await__()
 
 
 @dataclass(init=False)
@@ -269,10 +292,17 @@ class Workflow:
         log_debug(f"Workflow Run Start: {self.run_id}", center=True)
         try:
             self._subclass_run = cast(Callable, self._subclass_run)
-            result = await self._subclass_run(**kwargs)
+            result = self._subclass_run(**kwargs)
+            if inspect.isawaitable(result):
+                result = await result
         except Exception as e:
             logger.error(f"Workflow.arun() failed: {e}")
             raise e
+
+        # Handle async iterator results. This can happen when an async run method
+        # returns (instead of yields) an async iterator.
+        if isinstance(result, collections.abc.AsyncIterator):
+            return AwaitableAsyncIterator(self._process_async_iterator(result))
 
         # Handle single RunResponse result
         if isinstance(result, RunResponse):
@@ -298,8 +328,16 @@ class Workflow:
             logger.warning(f"Workflow.arun() should only return RunResponse objects, got: {type(result)}")
             return None
 
-    async def arun_workflow_generator(self, **kwargs: Any) -> AsyncIterator[RunResponse]:
-        """Run the Workflow asynchronously for async generators"""
+    def arun_workflow_generator(self, **kwargs: Any) -> AsyncIterator[Any]:
+        """Run the Workflow asynchronously for async generators.
+
+        Returns an async iterator that can either be consumed directly with
+        ``async for`` or awaited first and then consumed.
+        """
+        return AwaitableAsyncIterator(self._arun_workflow_generator(**kwargs))
+
+    async def _arun_workflow_generator(self, **kwargs: Any) -> AsyncIterator[Any]:
+        """Run the Workflow asynchronously for async generator run methods."""
 
         # Set mode, debug, workflow_id, session_id, initialize memory
         self.set_storage_mode()
@@ -323,41 +361,54 @@ class Workflow:
         self.update_agent_session_ids()
 
         log_debug(f"Workflow Run Start: {self.run_id}", center=True)
-        # Initialize the run_response content
-        self.run_response.content = ""
         try:
             self._subclass_run = cast(Callable, self._subclass_run)
-            async for item in self._subclass_run(**kwargs):
-                if (
-                    isinstance(item, tuple(get_args(RunResponseEvent)))
-                    or isinstance(item, tuple(get_args(TeamRunResponseEvent)))
-                    or isinstance(item, tuple(get_args(WorkflowRunResponseEvent)))
-                    or isinstance(item, RunResponse)
-                ):
-                    # Update the run_id, session_id and workflow_id of the RunResponseEvent
-                    item.run_id = self.run_id
-                    item.session_id = self.session_id
-                    item.workflow_id = self.workflow_id
-
-                    # Update the run_response with the content from the result
-                    if hasattr(item, "content") and item.content is not None and isinstance(item.content, str):
-                        self.run_response.content += item.content
-                else:
-                    logger.warning(f"Workflow.run() should only yield RunResponseEvent objects, got: {type(item)}")
-                yield item
-            
-            # Add the run to the memory
-            if isinstance(self.memory, WorkflowMemory):
-                self.memory.add_run(WorkflowRun(input=self.run_input, response=self.run_response))
-            elif isinstance(self.memory, Memory):
-                self.memory.add_run(session_id=self.session_id, run=self.run_response)  # type: ignore
-            # Write this run to the database
-            self.write_to_storage()
-            log_debug(f"Workflow Run End: {self.run_id}", center=True)
+            result = self._subclass_run(**kwargs)
         except Exception as e:
             logger.error(f"Workflow.arun() failed: {e}")
             raise e
 
+        async for item in self._process_async_iterator(result):
+            yield item
+
+    async def _process_async_iterator(self, result: AsyncIterator[Any]) -> AsyncIterator[Any]:
+        """Process, update and persist the run while consuming an async iterator."""
+        self.run_response = cast(RunResponse, self.run_response)
+        if isinstance(self.memory, WorkflowMemory):
+            self.memory = cast(WorkflowMemory, self.memory)
+        elif isinstance(self.memory, Memory):
+            self.memory = cast(Memory, self.memory)
+
+        # Initialize the run_response content
+        self.run_response.content = ""
+
+        async for item in result:
+            if (
+                isinstance(item, tuple(get_args(RunResponseEvent)))
+                or isinstance(item, tuple(get_args(TeamRunResponseEvent)))
+                or isinstance(item, tuple(get_args(WorkflowRunResponseEvent)))
+                or isinstance(item, RunResponse)
+            ):
+                # Update the run_id, session_id and workflow_id of the RunResponseEvent
+                item.run_id = self.run_id
+                item.session_id = self.session_id
+                item.workflow_id = self.workflow_id
+
+                # Update the run_response with the content from the result
+                if hasattr(item, "content") and item.content is not None and isinstance(item.content, str):
+                    self.run_response.content += item.content
+            else:
+                logger.warning(f"Workflow.arun() should only yield RunResponseEvent objects, got: {type(item)}")
+            yield item
+
+        # Add the run to the memory
+        if isinstance(self.memory, WorkflowMemory):
+            self.memory.add_run(WorkflowRun(input=self.run_input, response=self.run_response))
+        elif isinstance(self.memory, Memory):
+            self.memory.add_run(session_id=self.session_id, run=self.run_response)  # type: ignore
+        # Write this run to the database
+        self.write_to_storage()
+        log_debug(f"Workflow Run End: {self.run_id}", center=True)
 
     async def arun(self, **kwargs: Any):
         """Async version of run() that calls arun_workflow()"""
@@ -422,10 +473,9 @@ class Workflow:
                 # Get the parameters of the async run method
                 sig = inspect.signature(self.__class__.arun)
                 run_type = "async"
-                
+
                 # Check if the async method is a coroutine or async generator
-                from inspect import isasyncgenfunction
-                if isasyncgenfunction(self.__class__.arun):
+                if inspect.isasyncgenfunction(self.__class__.arun):
                     run_type = "async_generator"
 
             # Convert parameters to a serializable format
