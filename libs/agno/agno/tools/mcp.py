@@ -150,6 +150,21 @@ class MCPTools(Toolkit):
         self._session_context = None
         self._initialized = False
 
+    def _get_client_timeout(self, timeout: Optional[Union[int, float, timedelta]]) -> timedelta:
+        """Return the read timeout to use for the client session.
+
+        Transport-specific timeouts can be expressed either in seconds (SSE) or as a
+        ``timedelta`` (streamable HTTP). Normalize both forms and never return a value
+        lower than ``timeout_seconds``.
+        """
+        default_timeout = timedelta(seconds=self.timeout_seconds)
+
+        if timeout is None:
+            return default_timeout
+        if isinstance(timeout, timedelta):
+            return max(default_timeout, timeout)
+        return max(default_timeout, timedelta(seconds=timeout))
+
     async def __aenter__(self) -> "MCPTools":
         """Enter the async context manager."""
 
@@ -165,23 +180,25 @@ class MCPTools(Toolkit):
             if "url" not in sse_params:
                 sse_params["url"] = self.url
             self._context = sse_client(**sse_params)
-            client_timeout = max(self.timeout_seconds, sse_params.get("timeout", self.timeout_seconds))
+            client_timeout = self._get_client_timeout(sse_params.get("timeout"))
         elif self.transport == "streamable-http":
             streamable_http_params = asdict(self.server_params) if self.server_params is not None else {}
             if "url" not in streamable_http_params:
                 streamable_http_params["url"] = self.url
             self._context = streamablehttp_client(**streamable_http_params)
-            client_timeout = max(self.timeout_seconds, streamable_http_params.get("timeout", self.timeout_seconds))
-        else:
+            client_timeout = self._get_client_timeout(streamable_http_params.get("timeout"))
+        elif self.transport == "stdio":
             if self.server_params is None:
                 raise ValueError("server_params must be provided when using stdio transport.")
             self._context = stdio_client(self.server_params)  # type: ignore
-            client_timeout = self.timeout_seconds
+            client_timeout = self._get_client_timeout(None)
+        else:
+            raise ValueError(f"Unsupported transport: {self.transport}")
 
         session_params = await self._context.__aenter__()  # type: ignore
         read, write = session_params[0:2]
 
-        self._session_context = ClientSession(read, write, read_timeout_seconds=timedelta(seconds=client_timeout))
+        self._session_context = ClientSession(read, write, read_timeout_seconds=client_timeout)
         self.session = await self._session_context.__aenter__()
 
         # Initialize with the new session
