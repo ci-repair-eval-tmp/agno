@@ -95,14 +95,17 @@ class PDFReader(BasePDFReader):
 
     def read(self, pdf: Union[str, Path, IO[Any]]) -> List[Document]:
         try:
-            if isinstance(pdf, str):
-                # Use the full path to ensure uniqueness
-                doc_name = pdf.replace("/", "_").replace(" ", "_")
+            if isinstance(pdf, (str, Path)):
+                # Use the file name for the document name, but keep the full path in the id to ensure uniqueness
+                pdf_path = str(pdf)
+                doc_name = Path(pdf_path).stem.replace(" ", "_")
+                doc_id = pdf_path.replace("/", "_").replace(" ", "_")
             else:
-                # Use the full path for file objects as well
-                doc_name = pdf.name.replace("/", "_").replace(" ", "_")
+                doc_name = Path(pdf.name).stem.replace(" ", "_")
+                doc_id = pdf.name.replace("/", "_").replace(" ", "_")
         except Exception:
             doc_name = "pdf"
+            doc_id = "pdf"
 
         log_info(f"Reading: {doc_name}")
 
@@ -117,7 +120,7 @@ class PDFReader(BasePDFReader):
             documents.append(
                 Document(
                     name=doc_name,
-                    id=f"{doc_name}_{page_number}",
+                    id=f"{doc_id}_{page_number}",
                     meta_data={"page": page_number},
                     content=page.extract_text(),
                 )
@@ -128,14 +131,17 @@ class PDFReader(BasePDFReader):
 
     async def async_read(self, pdf: Union[str, Path, IO[Any]]) -> List[Document]:
         try:
-            if isinstance(pdf, str):
-                # Use the full path to ensure uniqueness
-                doc_name = pdf.replace("/", "_").replace(" ", "_")
+            if isinstance(pdf, (str, Path)):
+                # Use the file name for the document name, but keep the full path in the id to ensure uniqueness
+                pdf_path = str(pdf)
+                doc_name = Path(pdf_path).stem.replace(" ", "_")
+                doc_id = pdf_path.replace("/", "_").replace(" ", "_")
             else:
-                # Use the full path for file objects as well
-                doc_name = pdf.name.replace("/", "_").replace(" ", "_")
+                doc_name = Path(pdf.name).stem.replace(" ", "_")
+                doc_id = pdf.name.replace("/", "_").replace(" ", "_")
         except Exception:
             doc_name = "pdf"
+            doc_id = "pdf"
 
         log_info(f"Reading: {doc_name}")
 
@@ -148,7 +154,7 @@ class PDFReader(BasePDFReader):
         async def _process_document(doc_name: str, page_number: int, page: Any) -> Document:
             return Document(
                 name=doc_name,
-                id=f"{doc_name}_{page_number}",
+                id=f"{doc_id}_{page_number}",
                 meta_data={"page": page_number},
                 content=page.extract_text(),
             )
