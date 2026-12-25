@@ -269,6 +269,30 @@ class DaytonaTools(Toolkit):
         except Exception as e:
             return json.dumps({"status": "error", "message": f"Error executing code: {str(e)}"})
 
+    def run_python_code(self, agent: Union[Agent, Team], code: str) -> str:
+        """Execute Python code in the Daytona sandbox.
+
+        This entry point is kept for backwards compatibility. New integrations
+        should use :meth:`run_code`, which is the tool registered on the
+        toolkit.
+        """
+        try:
+            current_sandbox = self._get_or_create_sandbox(agent)
+            cwd = self._get_working_directory(agent)
+            executable_code = prepare_python_code(code)
+
+            if cwd != "/":
+                execution = current_sandbox.process.exec(f"cd {cwd} && python3 -c {repr(executable_code)}", cwd="/")
+            elif hasattr(current_sandbox.process, "code_run") and len(executable_code) < 1000:
+                execution = current_sandbox.process.code_run(executable_code)
+            else:
+                execution = current_sandbox.process.exec(f"python3 -c {repr(executable_code)}", cwd="/")
+
+            self.result = execution.result
+            return self.result
+        except Exception as e:
+            return json.dumps({"status": "error", "message": f"Error executing code: {str(e)}"})
+
     def run_shell_command(self, agent: Union[Agent, Team], command: str) -> str:
         """Execute a shell command in the sandbox.
 
