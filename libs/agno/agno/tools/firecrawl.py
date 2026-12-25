@@ -7,8 +7,16 @@ from agno.utils.log import logger
 
 try:
     from firecrawl import FirecrawlApp, ScrapeOptions  # type: ignore[attr-defined]
-except ImportError:
-    raise ImportError("`firecrawl-py` not installed. Please install using `pip install firecrawl-py`")
+except ImportError:  # pragma: no cover
+    # firecrawl-py 4.x renamed `ScrapeOptions` to `V1ScrapeOptions` and kept the v1 client under `FirecrawlApp`
+    try:
+        from firecrawl import FirecrawlApp  # type: ignore[no-redef]
+        from firecrawl import V1ScrapeOptions as ScrapeOptions  # type: ignore[attr-defined,no-redef]
+    except ImportError as e:
+        raise ImportError(
+            "`firecrawl-py` not installed or not compatible. "
+            "Please install using `pip install \"firecrawl-py<4\"`"
+        ) from e
 
 
 class CustomJSONEncoder(json.JSONEncoder):

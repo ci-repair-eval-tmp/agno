@@ -5,9 +5,16 @@ import os
 from unittest.mock import Mock, patch
 
 import pytest
-from firecrawl import FirecrawlApp
 
-from agno.tools.firecrawl import FirecrawlTools
+pytest.importorskip("firecrawl")
+
+try:
+    from firecrawl import FirecrawlApp
+
+    from agno.tools.firecrawl import FirecrawlTools
+except ImportError as e:  # pragma: no cover
+    # An installed but incompatible `firecrawl-py` must not abort collection for the whole unit suite
+    pytest.skip(f"`firecrawl-py` is not installed or is incompatible: {e}", allow_module_level=True)
 
 TEST_API_KEY = os.environ.get("FIRECRAWL_API_KEY", "test_api_key")
 TEST_API_URL = "https://api.firecrawl.dev"
