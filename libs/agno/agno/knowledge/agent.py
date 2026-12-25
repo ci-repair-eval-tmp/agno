@@ -128,7 +128,7 @@ class AgentKnowledge(BaseModel):
 
             # Upsert documents if upsert is True and vector db supports upsert
             if upsert:
-                self.vector_db.upsert(documents=documents_to_load, filters=doc.meta_data)
+                self.vector_db.upsert(documents=documents_to_load)
             # Insert documents
             else:
                 # Filter out documents which already exist in the vector db
@@ -137,7 +137,7 @@ class AgentKnowledge(BaseModel):
                     documents_to_load = self.filter_existing_documents(document_list)
 
                 if documents_to_load:
-                    self.vector_db.insert(documents=documents_to_load, filters=doc.meta_data)
+                    self.vector_db.insert(documents=documents_to_load)
 
             num_documents += len(documents_to_load)
         log_info(f"Added {num_documents} documents to knowledge base")
@@ -185,7 +185,7 @@ class AgentKnowledge(BaseModel):
 
             # Upsert documents if upsert is True and vector db supports upsert
             if upsert:
-                await self.vector_db.async_upsert(documents=documents_to_load, filters=doc.meta_data)
+                await self.vector_db.async_upsert(documents=documents_to_load)
             # Insert documents
             else:
                 # Filter out documents which already exist in the vector db
@@ -194,7 +194,7 @@ class AgentKnowledge(BaseModel):
                     documents_to_load = self.filter_existing_documents(document_list)
 
                 if documents_to_load:
-                    await self.vector_db.async_insert(documents=documents_to_load, filters=doc.meta_data)
+                    await self.vector_db.async_insert(documents=documents_to_load)
 
             num_documents += len(documents_to_load)
             log_info(f"Added {len(documents_to_load)} documents to knowledge base")
@@ -308,7 +308,7 @@ class AgentKnowledge(BaseModel):
             else:
                 log_info("No new documents to load")
 
-    async def load_document(
+    def load_document(
         self,
         document: Document,
         upsert: bool = False,
@@ -323,9 +323,7 @@ class AgentKnowledge(BaseModel):
             skip_existing (bool): If True, skips documents which already exist in the vector db. Defaults to True.
             filters (Optional[Dict[str, Any]]): Filters to add to each row that can be used to limit results during querying. Defaults to None.
         """
-        self.load_documents(
-            documents=[document], upsert=upsert, skip_existing=skip_existing, filters=filters
-        )
+        self.load_documents(documents=[document], upsert=upsert, skip_existing=skip_existing, filters=filters)
 
     async def async_load_document(
         self,
