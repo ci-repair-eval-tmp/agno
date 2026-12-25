@@ -1,3 +1,4 @@
+import importlib
 import json
 from os import getenv
 from typing import Any, Dict, List, Optional
@@ -6,9 +7,26 @@ from agno.tools import Toolkit
 from agno.utils.log import logger
 
 try:
-    from firecrawl import FirecrawlApp, ScrapeOptions  # type: ignore[attr-defined]
-except ImportError:
-    raise ImportError("`firecrawl-py` not installed. Please install using `pip install firecrawl-py`")
+    from firecrawl import FirecrawlApp  # type: ignore[attr-defined]
+except ImportError as e:
+    raise ImportError("`firecrawl-py` not installed. Please install using `pip install firecrawl-py`") from e
+
+
+def _create_scrape_options(formats: Optional[List[str]]) -> Any:
+    """Create scrape options compatible with the installed firecrawl-py version.
+
+    Newer releases of firecrawl-py no longer export ``ScrapeOptions`` from the
+    top-level package (it was renamed to ``V1ScrapeOptions``). Resolve the class
+    lazily and fall back to a plain dictionary so that importing this module does
+    not depend on a specific firecrawl-py release.
+    """
+    firecrawl_module = importlib.import_module("firecrawl")
+    scrape_options_class = getattr(firecrawl_module, "ScrapeOptions", None)
+    if scrape_options_class is None:
+        scrape_options_class = getattr(firecrawl_module, "V1ScrapeOptions", None)
+    if scrape_options_class is None:
+        return {"formats": formats}
+    return scrape_options_class(formats=formats)
 
 
 class CustomJSONEncoder(json.JSONEncoder):
@@ -104,7 +122,7 @@ class FirecrawlTools(Toolkit):
         if self.limit or limit:
             params["limit"] = self.limit or limit
         if self.formats:
-            params["scrape_options"] = ScrapeOptions(formats=self.formats)  # type: ignore
+            params["scrape_options"] = _create_scrape_options(self.formats)
 
         params["poll_interval"] = self.poll_interval
 
@@ -132,7 +150,7 @@ class FirecrawlTools(Toolkit):
         if self.limit or limit:
             params["limit"] = self.limit or limit
         if self.formats:
-            params["scrape_options"] = ScrapeOptions(formats=self.formats)  # type: ignore
+            params["scrape_options"] = _create_scrape_options(self.formats)
         if self.search_params:
             params.update(self.search_params)
 
