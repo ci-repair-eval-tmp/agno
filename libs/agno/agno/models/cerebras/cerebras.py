@@ -160,14 +160,15 @@ class Cerebras(Model):
             request_params["parallel_tool_calls"] = False
 
         # Handle response format for structured outputs
-        if self.response_format["type"] == "json_schema" and "json_schema" in self.response_format:
+        if isinstance(self.response_format, dict) and self.response_format.get("type") == "json_schema":
             # Ensure json_schema has strict=True as required by Cerebras API-- Reference: https://arc.net/l/quote/tkifovqh
-            schema = self.response_format["json_schema"]
+            schema = self.response_format.get("json_schema")
             if isinstance(schema, dict) and "schema" in schema:
                 if "strict" not in schema:
                     schema["strict"] = True
 
-        request_params["response_format"] = self.response_format
+        if self.response_format is not None:
+            request_params["response_format"] = self.response_format
 
         # Add additional request params if provided
         if self.request_params:
