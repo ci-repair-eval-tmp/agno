@@ -91,8 +91,8 @@ def test_tool_call_requires_user_input_stream():
     assert found_user_input, "No tools were found to require user input"
 
     found_user_input = False
-    for response in agent.continue_run(run_id=response.run_id, updated_tools=response.tools, stream=True):
-        if response.is_paused:
+    for continuation in agent.continue_run(run_id=response.run_id, updated_tools=response.tools, stream=True):
+        if continuation.is_paused:
             found_user_input = True
     assert found_user_input is False, "Some tools still require user input"
 

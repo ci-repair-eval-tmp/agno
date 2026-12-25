@@ -60,7 +60,7 @@ class AddressDataclass:
 class ContactInfoDataclass:
     email: str
     address: AddressDataclass
-    phone: Optional[str] = None
+    phone: str | None = None
 
 
 @dataclass
