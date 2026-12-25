@@ -125,8 +125,17 @@ class AzureOpenAITools(Toolkit):
             - Invalid style values will be changed to "vivid"
             - For dall-e-3, n will always be set to 1
         """
-        # Check if DALL-E is properly initialized
-        if not hasattr(self, "dalle_base_url"):
+        # Check if DALL-E is properly initialized. Be explicit about the required
+        # credentials instead of relying on `dalle_base_url`: the attribute can be
+        # left over from a previous configuration even after the credentials have
+        # been cleared, which would cause requests to be sent with missing/invalid
+        # credentials.
+        if (
+            not self.api_key
+            or not self.azure_endpoint
+            or not self.dalle_deployment
+            or not hasattr(self, "dalle_base_url")
+        ):
             return "DALL-E tool not properly initialized. Please check your configuration."
 
         # Enforce valid parameters
