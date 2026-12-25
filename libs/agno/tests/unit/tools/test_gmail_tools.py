@@ -1,8 +1,8 @@
 """Unit tests for GmailTools class."""
 
 import base64
-from datetime import datetime
-from typing import Any, Dict
+from datetime import datetime, timezone
+from typing import Any
 from unittest.mock import MagicMock, Mock, mock_open, patch
 
 import pytest
@@ -37,7 +37,7 @@ def gmail_tools(mock_credentials, mock_gmail_service):
         return tools
 
 
-def create_mock_message(msg_id: str, subject: str, sender: str, date: str, body: str) -> Dict[str, Any]:
+def create_mock_message(msg_id: str, subject: str, sender: str, date: str, body: str) -> dict[str, Any]:
     """Helper function to create mock message data."""
     return {
         "id": msg_id,
@@ -116,11 +116,12 @@ def test_auth_with_expired_credentials():
 
         tools = GmailTools(creds=mock_creds)
 
-        with patch.object(mock_creds, "refresh") as mock_refresh:
-            with patch("pathlib.Path.exists") as mock_exists:
-                mock_exists.return_value = False  # Force refresh path
-                tools._auth()
-                mock_refresh.assert_called_once()
+        with patch.object(mock_creds, "refresh") as mock_refresh, patch(
+            "pathlib.Path.exists"
+        ) as mock_exists:
+            mock_exists.return_value = False  # Force refresh path
+            tools._auth()
+            mock_refresh.assert_called_once()
 
 
 def test_auth_with_custom_paths():
@@ -221,7 +222,7 @@ def test_get_emails_by_date(gmail_tools, mock_gmail_service):
     mock_gmail_service.users().messages().list().execute.return_value = mock_messages
     mock_gmail_service.users().messages().get().execute.return_value = mock_message_data
 
-    start_date = int(datetime(2024, 1, 1).timestamp())
+    start_date = int(datetime(2024, 1, 1, tzinfo=timezone.utc).timestamp())
     result = gmail_tools.get_emails_by_date(start_date, range_in_days=1)
 
     assert "Date Email" in result
@@ -298,7 +299,7 @@ def test_message_with_attachments(gmail_tools, mock_gmail_service):
             "parts": [
                 {
                     "mimeType": "text/plain",
-                    "body": {"data": base64.urlsafe_b64encode("Message with attachment".encode()).decode()},
+                    "body": {"data": base64.urlsafe_b64encode(b"Message with attachment").decode()},
                 },
                 {"filename": "test.pdf", "mimeType": "application/pdf"},
             ],
@@ -444,32 +445,28 @@ def test_multipart_complex_message(gmail_tools, mock_gmail_service):
 def test_invalid_email_parameters():
     """Test handling of invalid email parameters."""
     tools = GmailTools(creds=Mock(spec=Credentials, valid=True))
+    tools.service = MagicMock()  # Set service to avoid authentication
 
-    with patch("agno.tools.gmail.build") as mock_build:
-        mock_service = MagicMock()
-        mock_build.return_value = mock_service
-        tools.service = mock_service  # Set service to avoid authentication
+    with pytest.raises(ValueError, match="Invalid recipient email format"):
+        tools.send_email(
+            to="invalid-email",  # Invalid email format
+            subject="Test",
+            body="Test body",
+        )
 
-        with pytest.raises(ValueError, match="Invalid recipient email format"):
-            tools.send_email(
-                to="invalid-email",  # Invalid email format
-                subject="Test",
-                body="Test body",
-            )
+    with pytest.raises(ValueError, match="Subject cannot be empty"):
+        tools.send_email(
+            to="valid@email.com",
+            subject="",  # Empty subject
+            body="Test body",
+        )
 
-        with pytest.raises(ValueError, match="Subject cannot be empty"):
-            tools.send_email(
-                to="valid@email.com",
-                subject="",  # Empty subject
-                body="Test body",
-            )
-
-        with pytest.raises(ValueError, match="Email body cannot be None"):
-            tools.send_email(
-                to="valid@email.com",
-                subject="Test",
-                body=None,  # None body
-            )
+    with pytest.raises(ValueError, match="Email body cannot be None"):
+        tools.send_email(
+            to="valid@email.com",
+            subject="Test",
+            body=None,  # None body
+        )
 
 
 def test_service_initialization():
@@ -477,17 +474,16 @@ def test_service_initialization():
     mock_creds = Mock(spec=Credentials)
     mock_creds.valid = True
 
-    with patch("agno.tools.gmail.build") as mock_build:
+    tools = GmailTools(creds=mock_creds)
+    assert tools.service is None  # Service should not be initialized in __init__
+
+    with patch("agno.tools.gmail.build") as mock_build, patch.object(tools, "_auth"):
         mock_service = MagicMock()
         mock_build.return_value = mock_service
 
-        tools = GmailTools(creds=mock_creds)
-        assert tools.service is None  # Service should not be initialized in __init__
-
         # Call a method that requires authentication
-        with patch.object(tools, "_auth"):
-            tools.get_latest_emails(count=1)
-            mock_build.assert_called_once_with("gmail", "v1", credentials=mock_creds)
+        tools.get_latest_emails(count=1)
+        mock_build.assert_called_once_with("gmail", "v1", credentials=mock_creds)
 
 
 def test_send_email_with_single_attachment(gmail_tools, mock_gmail_service):
@@ -498,15 +494,15 @@ def test_send_email_with_single_attachment(gmail_tools, mock_gmail_service):
     # Reset mock to clear any setup calls
     mock_gmail_service.reset_mock()
 
-    with patch("pathlib.Path.exists", return_value=True):
-        with patch("builtins.open", mock_open(read_data=b"fake file content")):
-            with patch("mimetypes.guess_type", return_value=("application/pdf", None)):
-                result = gmail_tools.send_email(
-                    to="recipient@test.com",
-                    subject="With Attachment",
-                    body="Email with attachment",
-                    attachments="test.pdf",
-                )
+    with patch("pathlib.Path.exists", return_value=True), patch(
+        "builtins.open", mock_open(read_data=b"fake file content")
+    ), patch("mimetypes.guess_type", return_value=("application/pdf", None)):
+        result = gmail_tools.send_email(
+            to="recipient@test.com",
+            subject="With Attachment",
+            body="Email with attachment",
+            attachments="test.pdf",
+        )
 
     assert "msg123" in result
     mock_gmail_service.users().messages().send.assert_called_once()
@@ -520,15 +516,15 @@ def test_send_email_with_multiple_attachments(gmail_tools, mock_gmail_service):
     # Reset mock to clear any setup calls
     mock_gmail_service.reset_mock()
 
-    with patch("pathlib.Path.exists", return_value=True):
-        with patch("builtins.open", mock_open(read_data=b"fake file content")):
-            with patch("mimetypes.guess_type", return_value=("application/pdf", None)):
-                result = gmail_tools.send_email(
-                    to="recipient@test.com",
-                    subject="Multiple Attachments",
-                    body="Email with multiple attachments",
-                    attachments=["test1.pdf", "test2.pdf"],
-                )
+    with patch("pathlib.Path.exists", return_value=True), patch(
+        "builtins.open", mock_open(read_data=b"fake file content")
+    ), patch("mimetypes.guess_type", return_value=("application/pdf", None)):
+        result = gmail_tools.send_email(
+            to="recipient@test.com",
+            subject="Multiple Attachments",
+            body="Email with multiple attachments",
+            attachments=["test1.pdf", "test2.pdf"],
+        )
 
     assert "msg123" in result
     mock_gmail_service.users().messages().send.assert_called_once()
@@ -542,15 +538,15 @@ def test_create_draft_with_attachment(gmail_tools, mock_gmail_service):
     # Reset mock to clear any setup calls
     mock_gmail_service.reset_mock()
 
-    with patch("pathlib.Path.exists", return_value=True):
-        with patch("builtins.open", mock_open(read_data=b"fake file content")):
-            with patch("mimetypes.guess_type", return_value=("text/plain", None)):
-                result = gmail_tools.create_draft_email(
-                    to="recipient@test.com",
-                    subject="Draft with Attachment",
-                    body="Draft with attachment",
-                    attachments="document.txt",
-                )
+    with patch("pathlib.Path.exists", return_value=True), patch(
+        "builtins.open", mock_open(read_data=b"fake file content")
+    ), patch("mimetypes.guess_type", return_value=("text/plain", None)):
+        result = gmail_tools.create_draft_email(
+            to="recipient@test.com",
+            subject="Draft with Attachment",
+            body="Draft with attachment",
+            attachments="document.txt",
+        )
 
     assert "draft123" in result
     mock_gmail_service.users().drafts().create.assert_called_once()
@@ -564,17 +560,17 @@ def test_send_email_reply_with_attachment(gmail_tools, mock_gmail_service):
     # Reset mock to clear any setup calls
     mock_gmail_service.reset_mock()
 
-    with patch("pathlib.Path.exists", return_value=True):
-        with patch("builtins.open", mock_open(read_data=b"fake file content")):
-            with patch("mimetypes.guess_type", return_value=("image/jpeg", None)):
-                result = gmail_tools.send_email_reply(
-                    thread_id="thread123",
-                    message_id="msg456",
-                    to="recipient@test.com",
-                    subject="Reply with Attachment",
-                    body="Reply with attachment",
-                    attachments="image.jpg",
-                )
+    with patch("pathlib.Path.exists", return_value=True), patch(
+        "builtins.open", mock_open(read_data=b"fake file content")
+    ), patch("mimetypes.guess_type", return_value=("image/jpeg", None)):
+        result = gmail_tools.send_email_reply(
+            thread_id="thread123",
+            message_id="msg456",
+            to="recipient@test.com",
+            subject="Reply with Attachment",
+            body="Reply with attachment",
+            attachments="image.jpg",
+        )
 
     assert "msg123" in result
     mock_gmail_service.users().messages().send.assert_called_once()
@@ -582,34 +578,37 @@ def test_send_email_reply_with_attachment(gmail_tools, mock_gmail_service):
 
 def test_send_email_attachment_file_not_found(gmail_tools, mock_gmail_service):
     """Test error handling when attachment file doesn't exist."""
-    with patch("pathlib.Path.exists", return_value=False):
-        with pytest.raises(ValueError, match="Attachment file not found"):
-            gmail_tools.send_email(
-                to="recipient@test.com", subject="Test", body="Test body", attachments="nonexistent.pdf"
-            )
+    with patch("pathlib.Path.exists", return_value=False), pytest.raises(
+        ValueError, match="Attachment file not found"
+    ):
+        gmail_tools.send_email(
+            to="recipient@test.com", subject="Test", body="Test body", attachments="nonexistent.pdf"
+        )
 
 
 def test_create_draft_attachment_file_not_found(gmail_tools, mock_gmail_service):
     """Test error handling when draft attachment file doesn't exist."""
-    with patch("pathlib.Path.exists", return_value=False):
-        with pytest.raises(ValueError, match="Attachment file not found"):
-            gmail_tools.create_draft_email(
-                to="recipient@test.com", subject="Test", body="Test body", attachments="nonexistent.pdf"
-            )
+    with patch("pathlib.Path.exists", return_value=False), pytest.raises(
+        ValueError, match="Attachment file not found"
+    ):
+        gmail_tools.create_draft_email(
+            to="recipient@test.com", subject="Test", body="Test body", attachments="nonexistent.pdf"
+        )
 
 
 def test_send_reply_attachment_file_not_found(gmail_tools, mock_gmail_service):
     """Test error handling when reply attachment file doesn't exist."""
-    with patch("pathlib.Path.exists", return_value=False):
-        with pytest.raises(ValueError, match="Attachment file not found"):
-            gmail_tools.send_email_reply(
-                thread_id="thread123",
-                message_id="msg456",
-                to="recipient@test.com",
-                subject="Test",
-                body="Test body",
-                attachments="nonexistent.pdf",
-            )
+    with patch("pathlib.Path.exists", return_value=False), pytest.raises(
+        ValueError, match="Attachment file not found"
+    ):
+        gmail_tools.send_email_reply(
+            thread_id="thread123",
+            message_id="msg456",
+            to="recipient@test.com",
+            subject="Test",
+            body="Test body",
+            attachments="nonexistent.pdf",
+        )
 
 
 def test_send_email_mixed_attachment_existence(gmail_tools, mock_gmail_service):
@@ -623,11 +622,12 @@ def test_send_email_mixed_attachment_existence(gmail_tools, mock_gmail_service):
         def exists(self):
             return self.path.endswith("exists.pdf")
 
-    with patch("agno.tools.gmail.Path", MockPath):
-        with pytest.raises(ValueError, match="Attachment file not found"):
-            gmail_tools.send_email(
-                to="recipient@test.com", subject="Test", body="Test body", attachments=["exists.pdf", "missing.pdf"]
-            )
+    with patch("agno.tools.gmail.Path", MockPath), pytest.raises(
+        ValueError, match="Attachment file not found"
+    ):
+        gmail_tools.send_email(
+            to="recipient@test.com", subject="Test", body="Test body", attachments=["exists.pdf", "missing.pdf"]
+        )
 
 
 def test_attachment_mime_type_guessing(gmail_tools, mock_gmail_service):
@@ -639,15 +639,15 @@ def test_attachment_mime_type_guessing(gmail_tools, mock_gmail_service):
     mock_gmail_service.reset_mock()
 
     # Test with unknown MIME type (should default to application/octet-stream)
-    with patch("pathlib.Path.exists", return_value=True):
-        with patch("builtins.open", mock_open(read_data=b"fake file content")):
-            with patch("mimetypes.guess_type", return_value=(None, None)):
-                result = gmail_tools.send_email(
-                    to="recipient@test.com",
-                    subject="Unknown File Type",
-                    body="Email with unknown file type",
-                    attachments="unknown.xyz",
-                )
+    with patch("pathlib.Path.exists", return_value=True), patch(
+        "builtins.open", mock_open(read_data=b"fake file content")
+    ), patch("mimetypes.guess_type", return_value=(None, None)):
+        result = gmail_tools.send_email(
+            to="recipient@test.com",
+            subject="Unknown File Type",
+            body="Email with unknown file type",
+            attachments="unknown.xyz",
+        )
 
     assert "msg123" in result
     mock_gmail_service.users().messages().send.assert_called_once()
@@ -662,15 +662,15 @@ def test_attachment_with_encoding(gmail_tools, mock_gmail_service):
     mock_gmail_service.reset_mock()
 
     # Test with encoding present (should default to application/octet-stream)
-    with patch("pathlib.Path.exists", return_value=True):
-        with patch("builtins.open", mock_open(read_data=b"fake file content")):
-            with patch("mimetypes.guess_type", return_value=("text/plain", "gzip")):
-                result = gmail_tools.send_email(
-                    to="recipient@test.com",
-                    subject="Encoded File",
-                    body="Email with encoded file",
-                    attachments="file.txt.gz",
-                )
+    with patch("pathlib.Path.exists", return_value=True), patch(
+        "builtins.open", mock_open(read_data=b"fake file content")
+    ), patch("mimetypes.guess_type", return_value=("text/plain", "gzip")):
+        result = gmail_tools.send_email(
+            to="recipient@test.com",
+            subject="Encoded File",
+            body="Email with encoded file",
+            attachments="file.txt.gz",
+        )
 
     assert "msg123" in result
     mock_gmail_service.users().messages().send.assert_called_once()
@@ -700,16 +700,16 @@ def test_attachment_filename_extraction(gmail_tools, mock_gmail_service):
     # Reset mock to clear any setup calls
     mock_gmail_service.reset_mock()
 
-    with patch("pathlib.Path.exists", return_value=True):
-        with patch("builtins.open", mock_open(read_data=b"fake file content")):
-            with patch("mimetypes.guess_type", return_value=("application/pdf", None)):
-                # Test with full path - should extract just the filename
-                result = gmail_tools.send_email(
-                    to="recipient@test.com",
-                    subject="Path Test",
-                    body="Email with full path attachment",
-                    attachments="/full/path/to/document.pdf",
-                )
+    with patch("pathlib.Path.exists", return_value=True), patch(
+        "builtins.open", mock_open(read_data=b"fake file content")
+    ), patch("mimetypes.guess_type", return_value=("application/pdf", None)):
+        # Test with full path - should extract just the filename
+        result = gmail_tools.send_email(
+            to="recipient@test.com",
+            subject="Path Test",
+            body="Email with full path attachment",
+            attachments="/full/path/to/document.pdf",
+        )
 
     assert "msg123" in result
     mock_gmail_service.users().messages().send.assert_called_once()

@@ -1,5 +1,6 @@
 """Unit tests for Crawl4aiTools class."""
 
+from typing import Optional
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -60,7 +61,7 @@ def custom_crawl4ai_tools():
 
 def create_mock_crawler_result(
     raw_markdown: str = "This is the extracted content from the webpage.",
-    fit_markdown: str = None,
+    fit_markdown: Optional[str] = None,
     html: str = "<html><body>Test content</body></html>",
     text: str = "Test text content",
     success: bool = True,
@@ -221,7 +222,7 @@ def test_crawl_multiple_urls(crawl4ai_tools, mock_async_crawler):
 
 def test_crawl_error_handling(crawl4ai_tools, mock_async_crawler):
     """Test error handling during crawl."""
-    mock_async_crawler.arun = AsyncMock(side_effect=Exception("Network error"))
+    mock_async_crawler.arun = AsyncMock(side_effect=ConnectionError("Network error"))
 
     # Execute
     result = crawl4ai_tools.crawl("https://example.com")
@@ -300,7 +301,7 @@ def test_crawl_with_multiple_urls_and_errors(crawl4ai_tools, mock_async_crawler)
         nonlocal call_count
         call_count += 1
         if call_count == 2:
-            raise Exception("Connection failed")
+            raise ConnectionError("Connection failed")
         return create_mock_crawler_result(raw_markdown=f"Content from {url}")
 
     mock_async_crawler.arun = mock_arun
