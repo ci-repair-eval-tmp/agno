@@ -6,7 +6,15 @@ from agno.tools import Toolkit
 from agno.utils.log import logger
 
 try:
-    from firecrawl import FirecrawlApp, ScrapeOptions  # type: ignore[attr-defined]
+    from firecrawl import FirecrawlApp  # type: ignore[attr-defined]
+
+    try:
+        from firecrawl import ScrapeOptions  # type: ignore[attr-defined]
+    except ImportError:
+        # firecrawl-py >= 2.x exposes the legacy option model as
+        # ``V1ScrapeOptions``. Keep the older name working so importing the
+        # toolkit does not fail with newer releases of the SDK.
+        from firecrawl import V1ScrapeOptions as ScrapeOptions  # type: ignore[attr-defined]
 except ImportError:
     raise ImportError("`firecrawl-py` not installed. Please install using `pip install firecrawl-py`")
 
