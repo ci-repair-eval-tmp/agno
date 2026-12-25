@@ -46,8 +46,10 @@ def memory_with_db(model, memory_db):
 
 def test_add_user_memory_with_db(memory_with_db):
     """Test adding a user memory with database persistence."""
+    from datetime import timezone
+
     # Create a user memory
-    user_memory = UserMemory(memory="The user's name is John Doe", topics=["name", "user"], last_updated=datetime.now())
+    user_memory = UserMemory(memory="The user's name is John Doe", topics=["name", "user"], last_updated=datetime.now(timezone.utc))
 
     # Add the memory
     memory_id = memory_with_db.add_user_memory(memory=user_memory, user_id="test_user")
@@ -170,15 +172,17 @@ async def test_acreate_user_memories_with_db(memory_with_db):
 
 def test_search_user_memories_semantic(memory_with_db):
     """Test semantic search of user memories."""
+    from datetime import timezone
+
     # Add multiple memories with different content
-    memory1 = UserMemory(memory="The user's name is John Doe", topics=["name", "user"], last_updated=datetime.now())
+    memory1 = UserMemory(memory="The user's name is John Doe", topics=["name", "user"], last_updated=datetime.now(timezone.utc))
 
     memory2 = UserMemory(
-        memory="The user likes to play basketball", topics=["sports", "hobbies"], last_updated=datetime.now()
+        memory="The user likes to play basketball", topics=["sports", "hobbies"], last_updated=datetime.now(timezone.utc)
     )
 
     memory3 = UserMemory(
-        memory="The user's favorite color is blue", topics=["preferences", "colors"], last_updated=datetime.now()
+        memory="The user's favorite color is blue", topics=["preferences", "colors"], last_updated=datetime.now(timezone.utc)
     )
 
     # Add the memories
@@ -247,11 +251,13 @@ async def test_acreate_session_summary_with_db(memory_with_db):
 
 def test_memory_persistence_across_instances(model, memory_db):
     """Test that memories persist across different Memory instances."""
+    from datetime import timezone
+
     # Create the first Memory instance
     memory1 = Memory(model=model, db=memory_db)
 
     # Add a user memory
-    user_memory = UserMemory(memory="The user's name is John Doe", topics=["name", "user"], last_updated=datetime.now())
+    user_memory = UserMemory(memory="The user's name is John Doe", topics=["name", "user"], last_updated=datetime.now(timezone.utc))
 
     memory_id = memory1.add_user_memory(memory=user_memory, user_id="test_user")
 
@@ -265,14 +271,16 @@ def test_memory_persistence_across_instances(model, memory_db):
 
 def test_memory_operations_with_db(memory_with_db):
     """Test various memory operations with database persistence."""
+    from datetime import timezone
+
     # Add a user memory
-    user_memory = UserMemory(memory="The user's name is John Doe", topics=["name", "user"], last_updated=datetime.now())
+    user_memory = UserMemory(memory="The user's name is John Doe", topics=["name", "user"], last_updated=datetime.now(timezone.utc))
 
     memory_id = memory_with_db.add_user_memory(memory=user_memory, user_id="test_user")
 
     # Replace the memory
     updated_memory = UserMemory(
-        memory="The user's name is Jane Doe", topics=["name", "user"], last_updated=datetime.now()
+        memory="The user's name is Jane Doe", topics=["name", "user"], last_updated=datetime.now(timezone.utc)
     )
 
     memory_with_db.replace_user_memory(memory_id=memory_id, memory=updated_memory, user_id="test_user")
@@ -332,8 +340,10 @@ def test_summary_operations_with_db(memory_with_db):
 
 def test_clear_memory_with_db(memory_with_db):
     """Test clearing memory with database persistence."""
+    from datetime import timezone
+
     # Add a user memory
-    user_memory = UserMemory(memory="The user's name is John Doe", topics=["name", "user"], last_updated=datetime.now())
+    user_memory = UserMemory(memory="The user's name is John Doe", topics=["name", "user"], last_updated=datetime.now(timezone.utc))
 
     memory_with_db.add_user_memory(memory=user_memory, user_id="test_user")
 
@@ -371,12 +381,14 @@ def test_clear_memory_with_db(memory_with_db):
 
 def test_search_user_memories_last_n(memory_with_db):
     """Test retrieving the most recent memories."""
+    from datetime import timezone
+
     # Add multiple memories with different timestamps
-    memory1 = UserMemory(memory="First memory", topics=["test"], last_updated=datetime(2023, 1, 1))
+    memory1 = UserMemory(memory="First memory", topics=["test"], last_updated=datetime(2023, 1, 1, tzinfo=timezone.utc))
 
-    memory2 = UserMemory(memory="Second memory", topics=["test"], last_updated=datetime(2023, 1, 2))
+    memory2 = UserMemory(memory="Second memory", topics=["test"], last_updated=datetime(2023, 1, 2, tzinfo=timezone.utc))
 
-    memory3 = UserMemory(memory="Third memory", topics=["test"], last_updated=datetime(2023, 1, 3))
+    memory3 = UserMemory(memory="Third memory", topics=["test"], last_updated=datetime(2023, 1, 3, tzinfo=timezone.utc))
 
     # Add the memories
     memory_with_db.add_user_memory(memory=memory1, user_id="test_user")
@@ -394,12 +406,14 @@ def test_search_user_memories_last_n(memory_with_db):
 
 def test_search_user_memories_first_n(memory_with_db):
     """Test retrieving the oldest memories."""
+    from datetime import timezone
+
     # Add multiple memories with different timestamps
-    memory1 = UserMemory(memory="First memory", topics=["test"], last_updated=datetime(2023, 1, 1))
+    memory1 = UserMemory(memory="First memory", topics=["test"], last_updated=datetime(2023, 1, 1, tzinfo=timezone.utc))
 
-    memory2 = UserMemory(memory="Second memory", topics=["test"], last_updated=datetime(2023, 1, 2))
+    memory2 = UserMemory(memory="Second memory", topics=["test"], last_updated=datetime(2023, 1, 2, tzinfo=timezone.utc))
 
-    memory3 = UserMemory(memory="Third memory", topics=["test"], last_updated=datetime(2023, 1, 3))
+    memory3 = UserMemory(memory="Third memory", topics=["test"], last_updated=datetime(2023, 1, 3, tzinfo=timezone.utc))
 
     # Add the memories
     memory_with_db.add_user_memory(memory=memory1, user_id="test_user")
@@ -417,13 +431,15 @@ def test_search_user_memories_first_n(memory_with_db):
 
 def test_update_memory_task_with_db(memory_with_db):
     """Test updating memory with a task using database persistence."""
+    from datetime import timezone
+
     # Add multiple memories with different content
-    memory1 = UserMemory(memory="The user's name is John Doe", topics=["name", "user"], last_updated=datetime.now())
+    memory1 = UserMemory(memory="The user's name is John Doe", topics=["name", "user"], last_updated=datetime.now(timezone.utc))
     memory2 = UserMemory(
-        memory="The user likes to play basketball", topics=["sports", "hobbies"], last_updated=datetime.now()
+        memory="The user likes to play basketball", topics=["sports", "hobbies"], last_updated=datetime.now(timezone.utc)
     )
     memory3 = UserMemory(
-        memory="The user's favorite color is blue", topics=["preferences", "colors"], last_updated=datetime.now()
+        memory="The user's favorite color is blue", topics=["preferences", "colors"], last_updated=datetime.now(timezone.utc)
     )
 
     # Add the memories
@@ -459,13 +475,15 @@ def test_update_memory_task_with_db(memory_with_db):
 @pytest.mark.asyncio
 async def test_aupdate_memory_task_with_db(memory_with_db):
     """Test async updating memory with a task using database persistence."""
+    from datetime import timezone
+
     # Add multiple memories with different content
-    memory1 = UserMemory(memory="The user's name is John Doe", topics=["name", "user"], last_updated=datetime.now())
+    memory1 = UserMemory(memory="The user's name is John Doe", topics=["name", "user"], last_updated=datetime.now(timezone.utc))
     memory2 = UserMemory(
-        memory="The user likes to play basketball", topics=["sports", "hobbies"], last_updated=datetime.now()
+        memory="The user likes to play basketball", topics=["sports", "hobbies"], last_updated=datetime.now(timezone.utc)
     )
     memory3 = UserMemory(
-        memory="The user's favorite color is blue", topics=["preferences", "colors"], last_updated=datetime.now()
+        memory="The user's favorite color is blue", topics=["preferences", "colors"], last_updated=datetime.now(timezone.utc)
     )
 
     # Add the memories
@@ -505,9 +523,10 @@ async def test_aupdate_memory_task_with_db(memory_with_db):
 def test_memory_deepcopy(memory_with_db):
     """Test that deepcopy works correctly for Memory instances."""
     from copy import deepcopy
+    from datetime import timezone
 
     # Add some data to the original memory
-    user_memory = UserMemory(memory="The user's name is John Doe", topics=["name", "user"], last_updated=datetime.now())
+    user_memory = UserMemory(memory="The user's name is John Doe", topics=["name", "user"], last_updated=datetime.now(timezone.utc))
     memory_id = memory_with_db.add_user_memory(memory=user_memory, user_id="test_user")
 
     # Add a run

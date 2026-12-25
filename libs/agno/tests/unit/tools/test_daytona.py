@@ -21,7 +21,7 @@ sys.modules["daytona"] = mock_daytona_module
 sys.modules["daytona_api_client"] = mock_daytona_api_client_module
 
 # Import after mocking to avoid import errors
-from agno.tools.daytona import DaytonaTools  # noqa: E402
+from agno.tools.daytona import DaytonaTools
 
 
 @pytest.fixture
@@ -62,9 +62,11 @@ class TestDaytonaTools:
 
     def test_initialization_without_api_key(self):
         """Test initialization without API key."""
-        with patch.dict("os.environ", {}, clear=True):
-            with pytest.raises(ValueError, match="DAYTONA_API_KEY not set"):
-                DaytonaTools()
+        with (
+            patch.dict("os.environ", {}, clear=True),
+            pytest.raises(ValueError, match="DAYTONA_API_KEY not set"),
+        ):
+            DaytonaTools()
 
     def test_working_directory_management(self, mock_agent):
         """Test working directory get/set methods."""
@@ -104,7 +106,7 @@ class TestDaytonaTools:
 
     def test_create_sandbox_non_persistent(self, mock_daytona, mock_agent):
         """Test non-persistent sandbox creation."""
-        mock_client, mock_sandbox, _, _ = mock_daytona
+        mock_client, _, _, _ = mock_daytona
 
         with patch.dict("os.environ", {"DAYTONA_API_KEY": "test-key"}):
             tools = DaytonaTools(persistent=False)
@@ -116,7 +118,7 @@ class TestDaytonaTools:
 
     def test_run_python_code(self, mock_daytona, mock_agent):
         """Test run_code method with Python code."""
-        mock_client, mock_sandbox, mock_process, _ = mock_daytona
+        _, _, mock_process, _ = mock_daytona
 
         with patch.dict("os.environ", {"DAYTONA_API_KEY": "test-key"}):
             tools = DaytonaTools()
@@ -132,7 +134,7 @@ class TestDaytonaTools:
 
     def test_run_shell_command(self, mock_daytona, mock_agent):
         """Test run_shell_command method."""
-        mock_client, mock_sandbox, mock_process, _ = mock_daytona
+        _, _, mock_process, _ = mock_daytona
 
         with patch.dict("os.environ", {"DAYTONA_API_KEY": "test-key"}):
             tools = DaytonaTools()
@@ -149,7 +151,7 @@ class TestDaytonaTools:
 
     def test_run_shell_command_cd(self, mock_daytona, mock_agent):
         """Test run_shell_command with cd command."""
-        mock_client, mock_sandbox, mock_process, _ = mock_daytona
+        _, _, mock_process, _ = mock_daytona
 
         with patch.dict("os.environ", {"DAYTONA_API_KEY": "test-key"}):
             tools = DaytonaTools()
@@ -167,7 +169,7 @@ class TestDaytonaTools:
 
     def test_create_file(self, mock_daytona, mock_agent):
         """Test create_file method."""
-        mock_client, mock_sandbox, mock_process, _ = mock_daytona
+        _, _, mock_process, _ = mock_daytona
 
         with patch.dict("os.environ", {"DAYTONA_API_KEY": "test-key"}):
             tools = DaytonaTools()
@@ -183,7 +185,7 @@ class TestDaytonaTools:
 
     def test_read_file(self, mock_daytona, mock_agent):
         """Test read_file method."""
-        mock_client, mock_sandbox, mock_process, _ = mock_daytona
+        _, _, mock_process, _ = mock_daytona
 
         with patch.dict("os.environ", {"DAYTONA_API_KEY": "test-key"}):
             tools = DaytonaTools()
@@ -200,7 +202,7 @@ class TestDaytonaTools:
 
     def test_list_files(self, mock_daytona, mock_agent):
         """Test list_files method."""
-        mock_client, mock_sandbox, mock_process, _ = mock_daytona
+        _, _, mock_process, _ = mock_daytona
 
         with patch.dict("os.environ", {"DAYTONA_API_KEY": "test-key"}):
             tools = DaytonaTools()
@@ -218,7 +220,7 @@ class TestDaytonaTools:
 
     def test_delete_file(self, mock_daytona, mock_agent):
         """Test delete_file method."""
-        mock_client, mock_sandbox, mock_process, _ = mock_daytona
+        _, _, mock_process, _ = mock_daytona
 
         with patch.dict("os.environ", {"DAYTONA_API_KEY": "test-key"}):
             tools = DaytonaTools()
@@ -240,7 +242,7 @@ class TestDaytonaTools:
 
     def test_change_directory(self, mock_daytona, mock_agent):
         """Test change_directory method."""
-        mock_client, mock_sandbox, mock_process, _ = mock_daytona
+        _, _, mock_process, _ = mock_daytona
 
         with patch.dict("os.environ", {"DAYTONA_API_KEY": "test-key"}):
             tools = DaytonaTools()
@@ -272,7 +274,7 @@ class TestDaytonaTools:
 
     def test_error_handling(self, mock_daytona, mock_agent):
         """Test error handling in various methods."""
-        mock_client, mock_sandbox, mock_process, _ = mock_daytona
+        _, _, mock_process, _ = mock_daytona
 
         with patch.dict("os.environ", {"DAYTONA_API_KEY": "test-key"}):
             tools = DaytonaTools()

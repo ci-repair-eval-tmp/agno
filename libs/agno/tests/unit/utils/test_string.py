@@ -119,8 +119,8 @@ def test_url_safe_string_complex():
 
 class MockModel(BaseModel):
     name: str
-    value: Optional[str] = None
-    description: Optional[str] = None
+    value: Optional[str] = None  # noqa: FA100, UP006, UP007, UP045
+    description: Optional[str] = None  # noqa: FA100, UP006, UP007, UP045
 
 
 def test_parse_direct_json():
@@ -279,7 +279,7 @@ def test_parse_nested_json():
         description: str
 
     class Steps(BaseModel):
-        steps: List[Step]
+        steps: List[Step]  # noqa: UP006
 
     content = """
     ```json

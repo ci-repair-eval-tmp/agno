@@ -28,10 +28,8 @@ def mock_client():
 # Fixture for mock GeminiTools with mock client
 @pytest.fixture
 def mock_gemini_tools(mock_client):
-    def mock_getenv_side_effect(var_name):
-        if var_name == "GOOGLE_GENAI_USE_VERTEXAI":
-            return None
-        return None
+    def mock_getenv_side_effect(_var_name):
+        pass
 
     with (
         patch("agno.tools.models.gemini.Client", return_value=mock_client) as _,

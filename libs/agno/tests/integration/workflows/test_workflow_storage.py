@@ -37,7 +37,7 @@ def test_workflow_storage_streaming(workflow_storage):
 
     workflow = ExampleWorkflow(storage=workflow_storage)
     response: Iterator[RunResponse] = workflow.run(message="Tell me a joke.")
-    assert list(response)[0].content == "Received message: Tell me a joke."
+    assert next(iter(response)).content == "Received message: Tell me a joke."
 
     stored_workflow_session = workflow_storage.read(session_id=workflow.session_id)
     assert stored_workflow_session is not None
