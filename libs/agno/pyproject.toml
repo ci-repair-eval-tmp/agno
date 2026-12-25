@@ -90,7 +90,7 @@ webex = ["webexpythonsdk"]
 mcp = ["mcp"]
 browserbase = ["browserbase", "playwright"]
 agentql = ["agentql"]
-confluence = ["atlassian-python-api"]
+confluence = ["atlassian-python-api<4"]
 zep = ["zep-cloud"]
 
 # Dependencies for Storage
@@ -244,6 +244,14 @@ asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 120
+target-version = "py39"
+
+[tool.ruff.lint]
+# Pin the lint contract to ruff's historical default rule set. Relying on the
+# installed ruff version's defaults makes CI non-deterministic when upstream
+# expands the default rule selection.
+select = ["E4", "E7", "E9", "F"]
+
 # Ignore `F401` (import violations) in all `__init__.py` files
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]
