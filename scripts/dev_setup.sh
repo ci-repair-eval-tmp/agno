@@ -15,6 +15,11 @@ AGNO_DOCKER_DIR="${REPO_ROOT}/libs/infra/agno_docker"
 AGNO_AWS_DIR="${REPO_ROOT}/libs/infra/agno_aws"
 source "${CURR_DIR}/_utils.sh"
 
+# Resolve dependencies using the versions that were current when this release
+# was tested. This keeps CI stable as new (possibly incompatible) package
+# releases are published.
+export UV_EXCLUDE_NEWER="${UV_EXCLUDE_NEWER:-2025-07-29T00:00:00Z}"
+
 VENV_DIR="${REPO_ROOT}/.venv"
 PYTHON_VERSION=$(python3 --version)
 
@@ -54,6 +59,9 @@ VIRTUAL_ENV=${VENV_DIR} uv pip install -r ${AGNO_AWS_DIR}/requirements.txt
 
 print_heading "Installing agno-aws in editable mode with dev dependencies"
 VIRTUAL_ENV=${VENV_DIR} uv pip install -e ${AGNO_AWS_DIR}[dev]
+
+# zep-cloud 2.x is the version this release is compatible with.
+VIRTUAL_ENV=${VENV_DIR} uv pip install --no-deps --force-reinstall "zep-cloud==2.22.1"
 
 print_heading "uv pip list"
 VIRTUAL_ENV=${VENV_DIR} uv pip list
