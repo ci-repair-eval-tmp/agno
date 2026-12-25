@@ -6,9 +6,15 @@ from agno.tools import Toolkit
 from agno.utils.log import logger
 
 try:
-    from firecrawl import FirecrawlApp, ScrapeOptions  # type: ignore[attr-defined]
+    import firecrawl  # type: ignore[import-not-found]
 except ImportError:
-    raise ImportError("`firecrawl-py` not installed. Please install using `pip install firecrawl-py`")
+    raise ImportError("`firecrawl-py` not installed. Please install using `pip install firecrawl-py`") from None
+
+# firecrawl-py 4 renamed the legacy types; keep supporting both APIs.
+FirecrawlApp = getattr(firecrawl, "FirecrawlApp", None) or getattr(firecrawl, "V1FirecrawlApp", None)
+ScrapeOptions = getattr(firecrawl, "ScrapeOptions", None) or getattr(firecrawl, "V1ScrapeOptions", None)
+if FirecrawlApp is None or ScrapeOptions is None:
+    raise ImportError("`firecrawl-py` not installed. Please install using `pip install firecrawl-py`") from None
 
 
 class CustomJSONEncoder(json.JSONEncoder):
@@ -55,7 +61,7 @@ class FirecrawlTools(Toolkit):
         self.formats: Optional[List[str]] = formats
         self.limit: int = limit
         self.poll_interval: int = poll_interval
-        self.app: FirecrawlApp = FirecrawlApp(api_key=self.api_key, api_url=api_url)
+        self.app: Any = FirecrawlApp(api_key=self.api_key, api_url=api_url)
         self.search_params = search_params
 
         # Start with scrape by default. But if crawl is set, then set scrape to False.
