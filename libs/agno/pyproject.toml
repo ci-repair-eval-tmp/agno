@@ -91,7 +91,7 @@ duckdb = ["duckdb"]
 elevenlabs = ["elevenlabs"]
 exa = ["exa_py"]
 fal = ["fal_client"]
-firecrawl = ["firecrawl-py"]
+firecrawl = ["firecrawl-py<2"]
 github = ["PyGithub"]
 gmail = ["google-api-python-client", "google-auth-httplib2", "google-auth-oauthlib"]
 google_bigquery = ["google-cloud-bigquery"]
@@ -280,6 +280,13 @@ asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 120
+
+[tool.ruff.lint]
+# Keep linting limited to Ruff's long-standing default rule set. New Ruff
+# releases may add more rules to the default selection, which should be
+# adopted deliberately rather than breaking CI on an unpinned upgrade.
+select = ["E4", "E7", "E9", "F"]
+
 # Ignore `F401` (import violations) in all `__init__.py` files
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]
@@ -319,6 +326,7 @@ module = [
   "clip.*",
   "cohere.*",
   "crawl4ai.*",
+  "daytona_sdk.*",
   "docker.*",
   "docx.*",
   "duckdb.*",
