@@ -14,6 +14,18 @@ def mock_confluence():
     """Create a mock Confluence client."""
     with patch("agno.tools.confluence.Confluence") as mock_confluence_class:
         mock_client = MagicMock(spec=Confluence)
+        # Newer versions of `atlassian-python-api` resolve the Confluence
+        # endpoints dynamically, so they are not visible on the class and can
+        # therefore be missing from a `spec`-ed mock. Expose the endpoints used
+        # by `ConfluenceTools` explicitly.
+        for endpoint in (
+            "get_all_spaces",
+            "get_page_by_title",
+            "get_all_pages_from_space",
+            "create_page",
+            "update_page",
+        ):
+            setattr(mock_client, endpoint, MagicMock())
         mock_confluence_class.return_value = mock_client
         yield mock_client
 
