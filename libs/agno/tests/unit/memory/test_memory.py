@@ -52,13 +52,21 @@ def memory_with_managers(mock_model, mock_db, mock_memory_manager, mock_summary_
 
 @pytest.fixture
 def sample_user_memory():
-    return UserMemory(memory="The user's name is John Doe", topics=["name", "user"], last_updated=datetime.now())
+    from datetime import timezone
+    return UserMemory(
+        memory="The user's name is John Doe",
+        topics=["name", "user"],
+        last_updated=datetime.now(tz=timezone.utc),
+    )
 
 
 @pytest.fixture
 def sample_session_summary():
+    from datetime import timezone
     return SessionSummary(
-        summary="This was a session about stocks", topics=["stocks", "finance"], last_updated=datetime.now()
+        summary="This was a session about stocks",
+        topics=["stocks", "finance"],
+        last_updated=datetime.now(tz=timezone.utc),
     )
 
 
@@ -249,12 +257,15 @@ def test_add_user_memory_default_user(memory_with_model, sample_user_memory):
 
 
 def test_replace_user_memory(memory_with_model, sample_user_memory):
+    from datetime import timezone
     # First add a memory
     memory_id = memory_with_model.add_user_memory(memory=sample_user_memory, user_id="test_user")
 
     # Now replace it
     updated_memory = UserMemory(
-        memory="The user's name is Jane Doe", topics=["name", "user"], last_updated=datetime.now()
+        memory="The user's name is Jane Doe",
+        topics=["name", "user"],
+        last_updated=datetime.now(tz=timezone.utc),
     )
 
     memory_with_model.replace_user_memory(memory_id=memory_id, memory=updated_memory, user_id="test_user")

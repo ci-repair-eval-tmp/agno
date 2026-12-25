@@ -1,4 +1,6 @@
-from typing import List, Optional
+from __future__ import annotations
+
+from typing import Optional
 
 from git import Union
 
@@ -88,7 +90,7 @@ def test_tool_call_custom_tool_untyped_parameters():
 
 
 def test_tool_call_list_parameters():
-    def get_the_weather(cities: List[str]):
+    def get_the_weather(cities: list[str]):
         """
         Get the weather in a city
 
