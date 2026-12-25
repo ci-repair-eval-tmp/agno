@@ -1,6 +1,5 @@
 import json
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from typing import Optional
 from urllib.parse import parse_qs, quote, urlparse
 
 from agno.cli.settings import agno_cli_settings
@@ -117,7 +116,7 @@ class CliAuthRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
         self.send_header("Access-Control-Allow-Credentials", "true")
         self.end_headers()
-        self.wfile.write(html_content.encode("utf-8"))
+        self.wfile.write(html_content.encode())
 
     def _store_token(self, auth_token: str):
         """Store the given token in a temporary file."""
@@ -202,7 +201,7 @@ def check_port(port: int):
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         try:
             return s.connect_ex(("localhost", port)) == 0
-        except Exception as e:
+        except OSError as e:
             print(f"Error occurred: {e}")
             return False
 
@@ -214,7 +213,7 @@ def get_port_for_auth_server():
             return port
 
 
-def get_auth_token_from_web_flow(port: int) -> Optional[str]:
+def get_auth_token_from_web_flow(port: int) -> str | None:
     """
     GET request: curl http://localhost:9191
     POST request: curl -d "foo=bar&bin=baz" http://localhost:9191
