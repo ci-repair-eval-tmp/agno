@@ -49,7 +49,7 @@ class AzureOpenAITools(Toolkit):
         self.dalle_model = dalle_model
 
         # Validate DALL-E parameters
-        if self.dalle_deployment and self.dalle_model in self.VALID_MODELS:
+        if self.azure_endpoint and self.dalle_deployment and self.dalle_model in self.VALID_MODELS:
             # Create and store the base URL
             self.dalle_base_url = f"{self.azure_endpoint}/openai/deployments/{self.dalle_deployment}/images/generations?api-version={self.api_version}"
             # Register the DALL-E tool
@@ -126,7 +126,12 @@ class AzureOpenAITools(Toolkit):
             - For dall-e-3, n will always be set to 1
         """
         # Check if DALL-E is properly initialized
-        if not hasattr(self, "dalle_base_url"):
+        if (
+            not self.api_key
+            or not self.azure_endpoint
+            or not self.dalle_deployment
+            or not hasattr(self, "dalle_base_url")
+        ):
             return "DALL-E tool not properly initialized. Please check your configuration."
 
         # Enforce valid parameters
