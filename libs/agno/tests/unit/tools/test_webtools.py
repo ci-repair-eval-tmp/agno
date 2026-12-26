@@ -1,7 +1,8 @@
 """Unit tests for WebTools class."""
 
+from unittest.mock import Mock, patch
+
 import pytest
-from unittest.mock import patch, Mock
 
 from agno.tools.webtools import WebTools
 

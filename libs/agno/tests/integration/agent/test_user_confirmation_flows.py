@@ -142,8 +142,8 @@ def test_tool_call_requires_confirmation_continue_with_run_id_stream(agent_stora
     response = agent.continue_run(
         run_id=response.run_id, updated_tools=updated_tools, session_id=session_id, stream=True
     )
-    for response in response:
-        if response.is_paused:
+    for streamed_response in response:
+        if streamed_response.is_paused:
             assert False, "The run should not be paused"
 
     assert agent.run_response.tools[0].result == "It is currently 70 degrees and cloudy in Tokyo"
@@ -253,8 +253,8 @@ def test_tool_call_requires_confirmation_stream():
     assert found_confirmation, "No tools were found to require confirmation"
 
     found_confirmation = False
-    for response in agent.continue_run(response, stream=True):
-        if response.is_paused:
+    for run_response in agent.continue_run(response, stream=True):
+        if run_response.is_paused:
             found_confirmation = True
     assert found_confirmation is False, "Some tools still require confirmation"
 
@@ -315,8 +315,8 @@ async def test_tool_call_requires_confirmation_stream_async():
     assert found_confirmation, "No tools were found to require confirmation"
 
     found_confirmation = False
-    async for response in await agent.acontinue_run(response, stream=True):
-        if response.is_paused:
+    async for run_response in await agent.acontinue_run(response, stream=True):
+        if run_response.is_paused:
             found_confirmation = True
     assert found_confirmation is False, "Some tools still require confirmation"
 
