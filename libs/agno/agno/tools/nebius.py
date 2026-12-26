@@ -1,12 +1,13 @@
+from __future__ import annotations
+
 from os import getenv
-from typing import Optional
 from uuid import uuid4
 
 from agno.agent import Agent
 from agno.media import ImageArtifact
 from agno.models.nebius import Nebius
 from agno.tools import Toolkit
-from agno.utils.log import log_debug, log_error, log_warning
+from agno.utils.log import log_error, log_warning
 
 
 class NebiusTools(Toolkit):
@@ -14,12 +15,12 @@ class NebiusTools(Toolkit):
 
     def __init__(
         self,
-        api_key: Optional[str] = None,
+        api_key: str | None = None,
         base_url: str = "https://api.studio.nebius.com/v1",
         image_model: str = "black-forest-labs/flux-schnell",
-        image_quality: Optional[str] = "standard",
-        image_size: Optional[str] = "1024x1024",
-        image_style: Optional[str] = None,
+        image_quality: str | None = "standard",
+        image_size: str | None = "1024x1024",
+        image_style: str | None = None,
         **kwargs,
     ):
         """Initialize Nebius AI Studio text-to-image tools.
@@ -106,6 +107,6 @@ class NebiusTools(Toolkit):
                 )
                 return "Image generated successfully."
             return "Failed to generate image: No content received from API."
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_error(f"Failed to generate image using {self.image_model}: {e}")
             return f"Failed to generate image: {e}" 
