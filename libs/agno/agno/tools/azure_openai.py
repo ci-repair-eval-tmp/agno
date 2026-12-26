@@ -126,6 +126,11 @@ class AzureOpenAITools(Toolkit):
             - For dall-e-3, n will always be set to 1
         """
         # Check if DALL-E is properly initialized
+        # Credentials are validated here as well, so that an API request is never attempted
+        # when the toolkit is not configured correctly.
+        if not self.api_key or not self.azure_endpoint or not self.dalle_deployment:
+            return "DALL-E tool not properly initialized. Please check your configuration."
+
         if not hasattr(self, "dalle_base_url"):
             return "DALL-E tool not properly initialized. Please check your configuration."
 
