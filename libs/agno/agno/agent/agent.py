@@ -3565,9 +3565,12 @@ class Agent:
                 return None
 
         # Use knowledge base search
-        #If use LangChainKnowledgeBase, then we no need to check if the vector_db is None because we have LangChainKnowledgeBase's retriever
+        # If using LangChainKnowledgeBase, the retriever can be present even when
+        # there is no vector_db configured.
         try:
-            if self.knowledge is None or (self.knowledge.vector_db is None and self.knowledge.retriever is None):
+            if self.knowledge is None or (
+                self.knowledge.vector_db is None and getattr(self.knowledge, "retriever", None) is None
+            ):
                 return None
 
             if num_documents is None:
@@ -3629,9 +3632,12 @@ class Agent:
                 return None
 
         # Use knowledge base search
-        #If use LangChainKnowledgeBase, then we no need to check if the vector_db is None because we have LangChainKnowledgeBase's retriever
+        # If using LangChainKnowledgeBase, the retriever can be present even when
+        # there is no vector_db configured.
         try:
-            if self.knowledge is None or (self.knowledge.vector_db is None and self.knowledge.retriever is None):
+            if self.knowledge is None or (
+                self.knowledge.vector_db is None and getattr(self.knowledge, "retriever", None) is None
+            ):
                 return None
 
             if num_documents is None:
