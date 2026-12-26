@@ -1,6 +1,9 @@
 """Test custom execution functions in workflows."""
 
-from typing import Iterator, Union
+from __future__ import annotations
+
+from collections.abc import Iterator
+from typing import Union
 
 import pytest
 
@@ -397,7 +400,6 @@ def test_custom_execution_with_none_return(workflow_storage):
     def none_return_execution(workflow: Workflow, execution_input: WorkflowExecutionInput) -> None:
         """Custom execution that returns None."""
         # Function that performs side effects but returns None
-        pass
 
     workflow = Workflow(
         name="None Return Custom Execution",
