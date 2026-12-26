@@ -1,6 +1,7 @@
 """Unit tests for ExaTools class."""
 
 import json
+from typing import Optional
 from unittest.mock import Mock, patch
 
 import pytest
@@ -30,11 +31,11 @@ def exa_tools(mock_exa_client):
 
 def create_mock_search_result(
     url: str,
-    title: str = None,
-    author: str = None,
-    published_date: str = None,
-    text: str = None,
-    highlights: list = None,
+    title: Optional[str] = None,
+    author: Optional[str] = None,
+    published_date: Optional[str] = None,
+    text: Optional[str] = None,
+    highlights: Optional[list] = None,
 ):
     """Helper function to create mock search result."""
     result = Mock()
