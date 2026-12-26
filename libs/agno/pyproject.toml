@@ -90,7 +90,9 @@ webex = ["webexpythonsdk"]
 mcp = ["mcp"]
 browserbase = ["browserbase", "playwright"]
 agentql = ["agentql"]
-confluence = ["atlassian-python-api"]
+# atlassian-python-api 5.x no longer exposes the legacy Confluence client
+# methods used by agno.tools.confluence; keep the compatible major series.
+confluence = ["atlassian-python-api<5"]
 zep = ["zep-cloud"]
 
 # Dependencies for Storage
@@ -244,6 +246,12 @@ asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 120
+
+[tool.ruff.lint]
+# Pin the rule set explicitly so lint results do not change when a newer Ruff
+# release expands its default rules.
+select = ["E4", "E7", "E9", "F"]
+
 # Ignore `F401` (import violations) in all `__init__.py` files
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]
