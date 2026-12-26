@@ -53,7 +53,7 @@ def test_groq_tools_init_success(mock_toolkit_init, mock_groq_client):
     assert tools.tts_model == "playai-tts"
     assert tools.tts_voice == "Chip-PlayAI"
     assert tools.tts_format == "wav"
-    mock_groq_client  # Ensure fixture is used
+    assert mock_groq_client is not None  # Ensure fixture is used
 
     # Check tool registration by looking at the tools attribute
     # NOTE: This check might be invalid now as we mocked the base init
@@ -89,7 +89,7 @@ def test_groq_tools_init_with_params(mock_toolkit_init, mock_groq_client):
     assert tools.translation_model == "custom-trans"
     assert tools.tts_model == "custom-tts"
     assert tools.tts_voice == "CustomVoice"
-    mock_groq_client  # Ensure fixture is used
+    assert mock_groq_client is not None  # Ensure fixture is used
 
 
 # --- Test transcribe_audio ---
@@ -280,7 +280,7 @@ def test_generate_speech_error(mock_toolkit_init, mock_groq_client):
     text_input = "This will fail."
 
     # Simulate an error during the API call
-    mock_groq_client.audio.speech.create.side_effect = Exception("API Error")
+    mock_groq_client.audio.speech.create.side_effect = RuntimeError("API Error")
 
     result = tools.generate_speech(agent=mock_agent, text_input=text_input)
 

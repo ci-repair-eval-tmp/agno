@@ -1,8 +1,9 @@
+from __future__ import annotations
+
 import json
 from os import getenv
 from pathlib import Path
 from textwrap import dedent
-from typing import Dict, Optional, Union
 
 from agno.agent import Agent
 from agno.team import Team
@@ -56,23 +57,23 @@ DEFAULT_INSTRUCTIONS = dedent(
 class DaytonaTools(Toolkit):
     def __init__(
         self,
-        api_key: Optional[str] = None,
-        api_url: Optional[str] = None,
-        sandbox_id: Optional[str] = None,
-        sandbox_language: Optional[CodeLanguage] = None,
-        sandbox_target: Optional[str] = None,
-        sandbox_os: Optional[str] = None,
-        auto_stop_interval: Optional[int] = 60,  # Stop after 1 hour
-        sandbox_os_user: Optional[str] = None,
-        sandbox_env_vars: Optional[Dict[str, str]] = None,
-        sandbox_labels: Optional[Dict[str, str]] = None,
-        sandbox_public: Optional[bool] = None,
-        organization_id: Optional[str] = None,
+        api_key: str | None = None,
+        api_url: str | None = None,
+        sandbox_id: str | None = None,
+        sandbox_language: CodeLanguage | None = None,
+        sandbox_target: str | None = None,
+        sandbox_os: str | None = None,
+        auto_stop_interval: int | None = 60,  # Stop after 1 hour
+        sandbox_os_user: str | None = None,
+        sandbox_env_vars: dict[str, str] | None = None,
+        sandbox_labels: dict[str, str] | None = None,
+        sandbox_public: bool | None = None,
+        organization_id: str | None = None,
         timeout: int = 300,
         auto_create_sandbox: bool = True,
-        verify_ssl: Optional[bool] = False,
+        verify_ssl: bool | None = False,
         persistent: bool = True,
-        instructions: Optional[str] = None,
+        instructions: str | None = None,
         add_instructions: bool = False,
         **kwargs,
     ):
@@ -164,7 +165,7 @@ class DaytonaTools(Toolkit):
             agent.session_state["working_directory"] = directory
             log_info(f"Updated working directory to: {directory}")
 
-    def _get_or_create_sandbox(self, agent: Union[Agent, Team]) -> Sandbox:
+    def _get_or_create_sandbox(self, agent: Agent | Team) -> Sandbox:
         """Get existing sandbox or create new one"""
         try:
             sandbox = None
@@ -174,7 +175,7 @@ class DaytonaTools(Toolkit):
                 try:
                     sandbox = self.daytona.get(self.sandbox_id)
                     log_debug(f"Using explicit sandbox: {self.sandbox_id}")
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     log_debug(f"Failed to get sandbox {self.sandbox_id}: {e}")
                     sandbox = None
 
@@ -188,7 +189,7 @@ class DaytonaTools(Toolkit):
                     try:
                         sandbox = self.daytona.get(sandbox_id)
                         log_debug(f"Using persistent sandbox: {sandbox_id}")
-                    except Exception as e:
+                    except Exception as e:  # noqa: BLE001
                         log_debug(f"Failed to get sandbox {sandbox_id}: {e}")
                         sandbox = None
 
@@ -207,14 +208,14 @@ class DaytonaTools(Toolkit):
                 self.daytona.start(sandbox, timeout=self.timeout)
 
             return sandbox
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             if self.auto_create_sandbox:
                 log_warning(f"Error in sandbox management: {e}. Creating new sandbox.")
                 return self._create_new_sandbox(agent)
             else:
                 raise e
 
-    def _create_new_sandbox(self, agent: Optional[Union[Agent, Team]] = None) -> Sandbox:
+    def _create_new_sandbox(self, agent: Agent | Team | None = None) -> Sandbox:
         """Create a new sandbox with the configured parameters."""
         try:
             labels = self.sandbox_labels.copy()
@@ -242,12 +243,12 @@ class DaytonaTools(Toolkit):
 
             log_info(f"Created new Daytona sandbox: {sandbox.id}")
             return sandbox
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_error(f"Error creating Daytona sandbox: {e}")
             raise e
 
     # Tools
-    def run_code(self, agent: Union[Agent, Team], code: str) -> str:
+    def run_code(self, agent: Agent | Team, code: str) -> str:
         """Execute Python code in the Daytona sandbox.
 
         Args:
@@ -266,10 +267,10 @@ class DaytonaTools(Toolkit):
 
             self.result = response.result
             return self.result
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             return json.dumps({"status": "error", "message": f"Error executing code: {str(e)}"})
 
-    def run_shell_command(self, agent: Union[Agent, Team], command: str) -> str:
+    def run_shell_command(self, agent: Agent | Team, command: str) -> str:
         """Execute a shell command in the sandbox.
 
         Args:
@@ -313,10 +314,10 @@ class DaytonaTools(Toolkit):
             # Execute the command
             response = current_sandbox.process.exec(command, cwd=cwd)
             return response.result
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             return json.dumps({"status": "error", "message": f"Error executing command: {str(e)}"})
 
-    def create_file(self, agent: Union[Agent, Team], file_path: str, content: str) -> str:
+    def create_file(self, agent: Agent | Team, file_path: str, content: str) -> str:
         """Create or update a file in the sandbox.
 
         Args:
@@ -356,10 +357,10 @@ class DaytonaTools(Toolkit):
                 return json.dumps({"status": "error", "message": f"Failed to create file: {result.result}"})
 
             return f"File created/updated: {path_str}"
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             return json.dumps({"status": "error", "message": f"Error creating file: {str(e)}"})
 
-    def read_file(self, agent: Union[Agent, Team], file_path: str) -> str:
+    def read_file(self, agent: Agent | Team, file_path: str) -> str:
         """Read a file from the sandbox.
 
         Args:
@@ -387,10 +388,10 @@ class DaytonaTools(Toolkit):
                 return json.dumps({"status": "error", "message": f"Error reading file: {result.result}"})
 
             return result.result
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             return json.dumps({"status": "error", "message": f"Error reading file: {str(e)}"})
 
-    def list_files(self, agent: Union[Agent, Team], directory: Optional[str] = None) -> str:
+    def list_files(self, agent: Agent | Team, directory: str | None = None) -> str:
         """List files in a directory.
 
         Args:
@@ -420,10 +421,10 @@ class DaytonaTools(Toolkit):
                 return json.dumps({"status": "error", "message": f"Error listing directory: {result.result}"})
 
             return f"Contents of {path_str}:\n{result.result}"
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             return json.dumps({"status": "error", "message": f"Error listing files: {str(e)}"})
 
-    def delete_file(self, agent: Union[Agent, Team], file_path: str) -> str:
+    def delete_file(self, agent: Agent | Team, file_path: str) -> str:
         """Delete a file or directory from the sandbox.
 
         Args:
@@ -458,10 +459,10 @@ class DaytonaTools(Toolkit):
                 return json.dumps({"status": "error", "message": f"Failed to delete: {result.result}"})
 
             return f"Deleted: {path_str}"
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             return json.dumps({"status": "error", "message": f"Error deleting file: {str(e)}"})
 
-    def change_directory(self, agent: Union[Agent, Team], directory: str) -> str:
+    def change_directory(self, agent: Agent | Team, directory: str) -> str:
         """Change the current working directory.
 
         Args:
@@ -474,5 +475,5 @@ class DaytonaTools(Toolkit):
             result = self.run_shell_command(agent, f"cd {directory}")
             self._set_working_directory(agent, directory)
             return result
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             return json.dumps({"status": "error", "message": f"Error changing directory: {str(e)}"})
