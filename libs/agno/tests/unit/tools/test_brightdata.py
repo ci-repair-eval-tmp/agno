@@ -59,9 +59,8 @@ def test_init_with_env_var():
 
 def test_init_without_api_key():
     """Test initialization without API key raises ValueError."""
-    with patch.dict("os.environ", {}, clear=True):
-        with pytest.raises(ValueError, match="No Bright Data API key provided"):
-            BrightDataTools(api_key=None)
+    with patch.dict("os.environ", {}, clear=True), pytest.raises(ValueError, match="No Bright Data API key provided"):
+        BrightDataTools(api_key=None)
 
 
 def test_init_with_selective_tools():
@@ -106,7 +105,7 @@ def test_make_request_failure(brightdata_tools, mock_requests):
 
     payload = {"url": "https://example.com"}
 
-    with pytest.raises(Exception, match="Failed to scrape: 400 - Bad Request"):
+    with pytest.raises(Exception, match="Failed to scrape: 400 - Bad Request"):  # noqa: B017
         brightdata_tools._make_request(payload)
 
 
@@ -116,7 +115,7 @@ def test_make_request_exception(brightdata_tools, mock_requests):
 
     payload = {"url": "https://example.com"}
 
-    with pytest.raises(Exception, match="Request failed: Network error"):
+    with pytest.raises(Exception, match="Request failed: Network error"):  # noqa: B017
         brightdata_tools._make_request(payload)
 
 
@@ -131,7 +130,7 @@ def test_scrape_as_markdown_success(brightdata_tools, mock_requests):
 
     assert result == "# Markdown Content\n\nThis is a test."
     mock_requests.post.assert_called_once()
-    args, kwargs = mock_requests.post.call_args
+    kwargs = mock_requests.post.call_args.kwargs
     payload = json.loads(kwargs["data"])
     assert payload["url"] == "https://example.com"
     assert payload["data_format"] == "markdown"
@@ -181,7 +180,7 @@ def test_get_screenshot_success(brightdata_tools, mock_requests, mock_agent):
 
     # Verify API call
     mock_requests.post.assert_called_once()
-    args, kwargs = mock_requests.post.call_args
+    kwargs = mock_requests.post.call_args.kwargs
     payload = json.loads(kwargs["data"])
     assert payload["url"] == "https://example.com"
     assert payload["data_format"] == "screenshot"
@@ -238,7 +237,7 @@ def test_search_engine_success(brightdata_tools, mock_requests):
 
     assert result == "Search results markdown content"
     mock_requests.post.assert_called_once()
-    args, kwargs = mock_requests.post.call_args
+    kwargs = mock_requests.post.call_args.kwargs
     payload = json.loads(kwargs["data"])
     assert "python%20web%20scraping" in payload["url"]
     assert payload["data_format"] == "markdown"
@@ -255,7 +254,7 @@ def test_search_engine_with_params(brightdata_tools, mock_requests):
     brightdata_tools.search_engine("test query", engine="google", num_results=10, language="en", country_code="US")
 
     mock_requests.post.assert_called_once()
-    args, kwargs = mock_requests.post.call_args
+    kwargs = mock_requests.post.call_args.kwargs
     payload = json.loads(kwargs["data"])
     assert "hl=en" in payload["url"]
     assert "gl=US" in payload["url"]
@@ -272,7 +271,7 @@ def test_search_engine_bing(brightdata_tools, mock_requests):
     brightdata_tools.search_engine("test query", engine="bing")
 
     mock_requests.post.assert_called_once()
-    args, kwargs = mock_requests.post.call_args
+    kwargs = mock_requests.post.call_args.kwargs
     payload = json.loads(kwargs["data"])
     assert "bing.com/search" in payload["url"]
 
