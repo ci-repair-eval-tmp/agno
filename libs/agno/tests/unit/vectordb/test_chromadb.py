@@ -30,8 +30,8 @@ def chroma_db(mock_embedder):
     # Cleanup after test
     try:
         db.drop()
-    except Exception:
-        pass
+    except Exception as e:  # noqa: BLE001
+        os.write(2, f"Failed to drop ChromaDB collection during cleanup: {e}".encode())
 
     if os.path.exists(TEST_PATH):
         shutil.rmtree(TEST_PATH)
