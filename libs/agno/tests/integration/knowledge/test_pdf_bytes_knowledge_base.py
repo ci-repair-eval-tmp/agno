@@ -48,6 +48,8 @@ def test_pdf_knowledge_base():
 
 @pytest.mark.asyncio
 async def test_pdf_knowledge_base_async():
+    import asyncio
+
     vector_db = LanceDb(
         table_name="recipes_async",
         uri="tmp/lancedb",
@@ -55,8 +57,7 @@ async def test_pdf_knowledge_base_async():
 
     # Read the PDF file as bytes
     file_path = Path(__file__).parent / "data" / "thai_recipes_short.pdf"
-    with open(file_path, "rb") as file:
-        pdf_bytes = file.read()
+    pdf_bytes = await asyncio.to_thread(file_path.read_bytes)
 
     # Create knowledge base
     knowledge_base = PDFBytesKnowledgeBase(

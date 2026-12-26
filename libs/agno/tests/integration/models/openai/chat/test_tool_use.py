@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from typing import Optional
 
 import pytest
@@ -44,9 +46,13 @@ def test_tool_use_stream():
         responses.append(chunk)
 
         # Check for ToolCallStartedEvent or ToolCallCompletedEvent
-        if chunk.event in ["ToolCallStarted", "ToolCallCompleted"] and hasattr(chunk, "tool") and chunk.tool:
-            if chunk.tool.tool_name:
-                tool_call_seen = True
+        if (
+            chunk.event in ["ToolCallStarted", "ToolCallCompleted"]
+            and hasattr(chunk, "tool")
+            and chunk.tool
+            and chunk.tool.tool_name
+        ):
+            tool_call_seen = True
 
     assert len(responses) > 0
     assert tool_call_seen, "No tool calls observed in stream"
@@ -93,9 +99,13 @@ async def test_async_tool_use_stream():
         responses.append(chunk)
 
         # Check for ToolCallStartedEvent or ToolCallCompletedEvent
-        if chunk.event in ["ToolCallStarted", "ToolCallCompleted"] and hasattr(chunk, "tool") and chunk.tool:
-            if chunk.tool.tool_name:
-                tool_call_seen = True
+        if (
+            chunk.event in ["ToolCallStarted", "ToolCallCompleted"]
+            and hasattr(chunk, "tool")
+            and chunk.tool
+            and chunk.tool.tool_name
+        ):
+            tool_call_seen = True
 
     assert len(responses) > 0
     assert tool_call_seen, "No tool calls observed in stream"
