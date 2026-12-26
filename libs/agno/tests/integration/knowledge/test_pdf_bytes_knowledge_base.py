@@ -15,8 +15,9 @@ def test_pdf_knowledge_base():
 
     # Read the PDF file as bytes
     file_path = Path(__file__).parent / "data" / "thai_recipes_short.pdf"
-    with open(file_path, "rb") as file:
-        pdf_bytes = file.read()
+    import anyio
+
+    pdf_bytes = await anyio.Path(file_path).read_bytes()
 
     # Create knowledge base
     knowledge_base = PDFBytesKnowledgeBase(

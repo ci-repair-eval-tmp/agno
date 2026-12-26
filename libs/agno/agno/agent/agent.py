@@ -2,21 +2,14 @@ from __future__ import annotations
 
 import asyncio
 from collections import ChainMap, defaultdict, deque
+from collections.abc import AsyncIterator, Callable, Iterator, Sequence
 from dataclasses import asdict, dataclass
 from os import getenv
 from textwrap import dedent
 from typing import (
     Any,
-    AsyncIterator,
-    Callable,
-    Dict,
-    Iterator,
-    List,
     Literal,
     Optional,
-    Sequence,
-    Set,
-    Type,
     Union,
     cast,
     get_args,
@@ -92,6 +85,11 @@ from agno.utils.safe_formatter import SafeFormatter
 from agno.utils.string import parse_response_model_str
 from agno.utils.timer import Timer
 
+Dict = dict
+List = list
+Set = set
+Type = type
+
 
 @dataclass(init=False)
 class Agent:
@@ -115,13 +113,13 @@ class Agent:
     # Session name
     session_name: Optional[str] = None
     # Session state (stored in the database to persist across runs)
-    session_state: Optional[Dict[str, Any]] = None
+    session_state: Optional[dict[str, Any]] = None
     search_previous_sessions_history: Optional[bool] = False
     num_history_sessions: Optional[int] = None
 
     # --- Agent Context ---
     # Context available for tools and prompt functions
-    context: Optional[Dict[str, Any]] = None
+    context: Optional[dict[str, Any]] = None
     # If True, add the context to the user prompt
     add_context: bool = False
     # If True, resolve the context (i.e. call any functions in the context) before running the agent
@@ -152,7 +150,7 @@ class Agent:
     knowledge: Optional[AgentKnowledge] = None
     # Enable RAG by adding references from AgentKnowledge to the user prompt.
     # Add knowledge_filters to the Agent class attributes
-    knowledge_filters: Optional[Dict[str, Any]] = None
+    knowledge_filters: Optional[dict[str, Any]] = None
     # Let the agent choose the knowledge filters
     enable_agentic_knowledge_filters: Optional[bool] = False
     add_references: bool = False
@@ -161,18 +159,18 @@ class Agent:
     # Signature:
     # def retriever(agent: Agent, query: str, num_documents: Optional[int], **kwargs) -> Optional[list[dict]]:
     #     ...
-    retriever: Optional[Callable[..., Optional[List[Union[Dict, str]]]]] = None
+    retriever: Optional[Callable[..., Optional[list[Union[dict, str]]]]] = None
     references_format: Literal["json", "yaml"] = "json"
 
     # --- Agent Storage ---
     storage: Optional[Storage] = None
     # Extra data stored with this agent
-    extra_data: Optional[Dict[str, Any]] = None
+    extra_data: Optional[dict[str, Any]] = None
 
     # --- Agent Tools ---
     # A list of tools provided to the Model.
     # Tools are functions the model may generate JSON inputs for.
-    tools: Optional[List[Union[Toolkit, Callable, Function, Dict]]] = None
+    tools: Optional[list[Union[Toolkit, Callable, Function, dict]]] = None
     # Show tool calls in Agent response.
     show_tool_calls: bool = True
     # Maximum number of tool calls allowed.
@@ -183,10 +181,10 @@ class Agent:
     # Specifying a particular function via {"type: "function", "function": {"name": "my_function"}}
     #   forces the model to call that tool.
     # "none" is the default when no tools are present. "auto" is the default if tools are present.
-    tool_choice: Optional[Union[str, Dict[str, Any]]] = None
+    tool_choice: Optional[Union[str, dict[str, Any]]] = None
 
     # A function that acts as middleware and is called around tool calls.
-    tool_hooks: Optional[List[Callable]] = None
+    tool_hooks: Optional[list[Callable]] = None
 
     # --- Agent Reasoning ---
     # Enable reasoning by working through the problem step by step.
@@ -221,7 +219,7 @@ class Agent:
     # The goal of this task
     goal: Optional[str] = None
     # List of instructions for the agent.
-    instructions: Optional[Union[str, List[str], Callable]] = None
+    instructions: Optional[Union[str, list[str], Callable]] = None
     # Provide the expected output from the Agent.
     expected_output: Optional[str] = None
     # Additional context added to the end of the system message.
@@ -245,12 +243,12 @@ class Agent:
     # A list of extra messages added after the system message and before the user message.
     # Use these for few-shot learning or to provide additional context to the Model.
     # Note: these are not retained in memory, they are added directly to the messages sent to the model.
-    add_messages: Optional[List[Union[Dict, Message]]] = None
+    add_messages: Optional[list[Union[dict, Message]]] = None
     success_criteria: Optional[str] = None
     # --- User message settings ---
     # Provide the user message as a string, list, dict, or function
     # Note: this will ignore the message sent to the run function
-    user_message: Optional[Union[List, Dict, str, Callable, Message]] = None
+    user_message: Optional[Union[list, dict, str, Callable, Message]] = None
     # Role for the user message
     user_message_role: str = "user"
     # If True, create a default user message using references and chat history
@@ -266,7 +264,7 @@ class Agent:
 
     # --- Agent Response Model Settings ---
     # Provide a response model to get the response as a Pydantic model
-    response_model: Optional[Type[BaseModel]] = None
+    response_model: Optional[type[BaseModel]] = None
     # Provide a secondary model to parse the response from the primary model
     parser_model: Optional[Model] = None
     # Provide a prompt for the parser model
@@ -289,12 +287,12 @@ class Agent:
 
     # Persist the events on the run response
     store_events: bool = False
-    events_to_skip: Optional[List[RunEvent]] = None
+    events_to_skip: Optional[list[RunEvent]] = None
 
     # --- Agent Team ---
     # The team of agents that this agent can transfer tasks to.
-    team: Optional[List[Agent]] = None
-    team_data: Optional[Dict[str, Any]] = None
+    team: Optional[list[Agent]] = None
+    team_data: Optional[dict[str, Any]] = None
     # --- If this Agent is part of a team ---
     # If this Agent is part of a team, this is the role of the agent in the team
     role: Optional[str] = None
@@ -319,7 +317,7 @@ class Agent:
     workflow_id: Optional[str] = None
 
     # Optional team session state. Set by the team leader agent.
-    team_session_state: Optional[Dict[str, Any]] = None
+    team_session_state: Optional[dict[str, Any]] = None
 
     # --- Debug & Monitoring ---
     # Enable debug logs
@@ -340,13 +338,13 @@ class Agent:
         name: Optional[str] = None,
         agent_id: Optional[str] = None,
         introduction: Optional[str] = None,
-        user_id: Optional[str] = None,
+        user_id: str | None = None,
         session_id: Optional[str] = None,
         session_name: Optional[str] = None,
-        session_state: Optional[Dict[str, Any]] = None,
+        session_state: Optional[dict[str, Any]] = None,
         search_previous_sessions_history: Optional[bool] = False,
         num_history_sessions: Optional[int] = None,
-        context: Optional[Dict[str, Any]] = None,
+        context: Optional[dict[str, Any]] = None,
         add_context: bool = False,
         resolve_context: bool = True,
         memory: Optional[Union[AgentMemory, Memory]] = None,
@@ -359,18 +357,18 @@ class Agent:
         num_history_responses: Optional[int] = None,
         num_history_runs: int = 3,
         knowledge: Optional[AgentKnowledge] = None,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        knowledge_filters: Optional[dict[str, Any]] = None,
         enable_agentic_knowledge_filters: Optional[bool] = None,
         add_references: bool = False,
-        retriever: Optional[Callable[..., Optional[List[Union[Dict, str]]]]] = None,
+        retriever: Optional[Callable[..., Optional[list[Union[dict, str]]]]] = None,
         references_format: Literal["json", "yaml"] = "json",
         storage: Optional[Storage] = None,
-        extra_data: Optional[Dict[str, Any]] = None,
-        tools: Optional[List[Union[Toolkit, Callable, Function, Dict]]] = None,
+        extra_data: Optional[dict[str, Any]] = None,
+        tools: Optional[list[Union[Toolkit, Callable, Function, dict]]] = None,
         show_tool_calls: bool = True,
         tool_call_limit: Optional[int] = None,
-        tool_choice: Optional[Union[str, Dict[str, Any]]] = None,
-        tool_hooks: Optional[List[Callable]] = None,
+        tool_choice: Optional[Union[str, dict[str, Any]]] = None,
+        tool_hooks: Optional[list[Callable]] = None,
         reasoning: bool = False,
         reasoning_model: Optional[Model] = None,
         reasoning_agent: Optional[Agent] = None,
@@ -386,7 +384,7 @@ class Agent:
         description: Optional[str] = None,
         goal: Optional[str] = None,
         success_criteria: Optional[str] = None,
-        instructions: Optional[Union[str, List[str], Callable]] = None,
+        instructions: Optional[Union[str, list[str], Callable]] = None,
         expected_output: Optional[str] = None,
         additional_context: Optional[str] = None,
         markdown: bool = False,
@@ -395,8 +393,8 @@ class Agent:
         add_location_to_instructions: bool = False,
         timezone_identifier: Optional[str] = None,
         add_state_in_messages: bool = False,
-        add_messages: Optional[List[Union[Dict, Message]]] = None,
-        user_message: Optional[Union[List, Dict, str, Callable, Message]] = None,
+        add_messages: Optional[list[Union[dict, Message]]] = None,
+        user_message: Optional[Union[list, dict, str, Callable, Message]] = None,
         user_message_role: str = "user",
         create_default_user_message: bool = True,
         retries: int = 0,
@@ -404,7 +402,7 @@ class Agent:
         exponential_backoff: bool = False,
         parser_model: Optional[Model] = None,
         parser_model_prompt: Optional[str] = None,
-        response_model: Optional[Type[BaseModel]] = None,
+        response_model: Optional[type[BaseModel]] = None,
         parse_response: bool = True,
         structured_outputs: Optional[bool] = None,
         use_json_mode: bool = False,
@@ -412,9 +410,9 @@ class Agent:
         stream: Optional[bool] = None,
         stream_intermediate_steps: bool = False,
         store_events: bool = False,
-        events_to_skip: Optional[List[RunEvent]] = None,
-        team: Optional[List[Agent]] = None,
-        team_data: Optional[Dict[str, Any]] = None,
+        events_to_skip: Optional[list[RunEvent]] = None,
+        team: Optional[list[Agent]] = None,
+        team_data: Optional[dict[str, Any]] = None,
         role: Optional[str] = None,
         respond_directly: bool = False,
         add_transfer_instructions: bool = True,
@@ -542,22 +540,22 @@ class Agent:
         self.session_metrics: Optional[SessionMetrics] = None
 
         self.run_id: Optional[str] = None
-        self.run_input: Optional[Union[str, List, Dict, Message]] = None
+        self.run_input: Optional[Union[str, list, dict, Message]] = None
         self.run_messages: Optional[RunMessages] = None
         self.run_response: Optional[RunResponse] = None
 
         # Images generated during this session
-        self.images: Optional[List[ImageArtifact]] = None
+        self.images: Optional[list[ImageArtifact]] = None
         # Audio generated during this session
-        self.audio: Optional[List[AudioArtifact]] = None
+        self.audio: Optional[list[AudioArtifact]] = None
         # Videos generated during this session
-        self.videos: Optional[List[VideoArtifact]] = None
+        self.videos: Optional[list[VideoArtifact]] = None
         # Agent session
         self.agent_session: Optional[AgentSession] = None
 
-        self._tool_instructions: Optional[List[str]] = None
-        self._tools_for_model: Optional[List[Dict[str, Any]]] = None
-        self._functions_for_model: Optional[Dict[str, Function]] = None
+        self._tool_instructions: Optional[list[str]] = None
+        self._tools_for_model: Optional[list[dict[str, Any]]] = None
+        self._functions_for_model: Optional[dict[str, Function]] = None
         self._rebuild_tools: bool = True
 
         self._formatter: Optional[SafeFormatter] = None
@@ -596,6 +594,8 @@ class Agent:
             self.telemetry = telemetry_env.lower() == "true"
 
     def set_default_model(self) -> None:
+        import sys
+
         # Use the default Model (OpenAIChat) if no model is provided
         if self.model is None:
             try:
@@ -606,7 +606,7 @@ class Agent:
                     "Agno agents use `openai` as the default model provider. "
                     "Please provide a `model` or install `openai`."
                 )
-                exit(1)
+                sys.exit(1)
 
             log_info("Setting default model to OpenAI Chat")
             self.model = OpenAIChat(id="gpt-4o")
@@ -678,13 +678,13 @@ class Agent:
     def should_parse_structured_output(self) -> bool:
         return self.response_model is not None and self.parse_response and self.parser_model is None
 
-    def add_tool(self, tool: Union[Toolkit, Callable, Function, Dict]):
+    def add_tool(self, tool: Union[Toolkit, Callable, Function, dict]):
         if not self.tools:
             self.tools = []
         self.tools.append(tool)
         self._rebuild_tools = True
 
-    def set_tools(self, tools: List[Union[Toolkit, Callable, Function, Dict]]):
+    def set_tools(self, tools: list[Union[Toolkit, Callable, Function, dict]]):
         self.tools = tools
         self._rebuild_tools = True
 
@@ -694,7 +694,7 @@ class Agent:
         run_messages: RunMessages,
         session_id: str,
         user_id: Optional[str] = None,
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
+        response_format: Optional[Union[dict, type[BaseModel]]] = None,
     ) -> RunResponse:
         """Run the Agent and return the RunResponse.
 
@@ -780,7 +780,7 @@ class Agent:
         run_messages: RunMessages,
         session_id: str,
         user_id: Optional[str] = None,
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
+        response_format: Optional[Union[dict, type[BaseModel]]] = None,
         stream_intermediate_steps: bool = False,
     ) -> Iterator[RunResponseEvent]:
         """Run the Agent and yield the RunResponse.
@@ -864,44 +864,44 @@ class Agent:
     @overload
     def run(
         self,
-        message: Optional[Union[str, List, Dict, Message]] = None,
+        message: Optional[Union[str, list, dict, Message]] = None,
         *,
         stream: Literal[False] = False,
         stream_intermediate_steps: Optional[bool] = None,
         user_id: Optional[str] = None,
         session_id: Optional[str] = None,
-        audio: Optional[Sequence[Audio]] = None,
-        images: Optional[Sequence[Image]] = None,
-        videos: Optional[Sequence[Video]] = None,
-        files: Optional[Sequence[File]] = None,
-        messages: Optional[Sequence[Union[Dict, Message]]] = None,
+        audio: Sequence[Audio] | None = None,
+        images: Sequence[Image] | None = None,
+        videos: Sequence[Video] | None = None,
+        files: Sequence[File] | None = None,
+        messages: Optional[Sequence[Union[dict, Message]]] = None,
         retries: Optional[int] = None,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        knowledge_filters: Optional[dict[str, Any]] = None,
         **kwargs: Any,
     ) -> RunResponse: ...
 
     @overload
     def run(
         self,
-        message: Optional[Union[str, List, Dict, Message]] = None,
+        message: Optional[Union[str, list, dict, Message]] = None,
         *,
         stream: Literal[True] = True,
         stream_intermediate_steps: Optional[bool] = None,
         user_id: Optional[str] = None,
         session_id: Optional[str] = None,
-        audio: Optional[Sequence[Audio]] = None,
-        images: Optional[Sequence[Image]] = None,
-        videos: Optional[Sequence[Video]] = None,
-        files: Optional[Sequence[File]] = None,
-        messages: Optional[Sequence[Union[Dict, Message]]] = None,
+        audio: Optional[Sequence[Audio]] = None,  # noqa: UP006
+        images: Optional[Sequence[Image]] = None,  # noqa: UP006
+        videos: Optional[collections.abc.Sequence[Video]] = None,  # noqa: UP006
+        files: Optional[Sequence[File]] = None,  # noqa: UP006  # noqa: UP006
+        messages: Optional[Sequence[Union[dict, Message]]] = None,
         retries: Optional[int] = None,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        knowledge_filters: Optional[dict[str, Any]] = None,
         **kwargs: Any,
     ) -> Iterator[RunResponseEvent]: ...
 
     def run(
         self,
-        message: Optional[Union[str, List, Dict, Message]] = None,
+        message: Optional[Union[str, list, dict, Message]] = None,
         *,
         stream: Optional[bool] = None,
         stream_intermediate_steps: Optional[bool] = None,
@@ -911,9 +911,9 @@ class Agent:
         images: Optional[Sequence[Image]] = None,
         videos: Optional[Sequence[Video]] = None,
         files: Optional[Sequence[File]] = None,
-        messages: Optional[Sequence[Union[Dict, Message]]] = None,
+        messages: Optional[Sequence[Union[dict, Message]]] = None,
         retries: Optional[int] = None,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        knowledge_filters: Optional[dict[str, Any]] = None,
         **kwargs: Any,
     ) -> Union[RunResponse, Iterator[RunResponseEvent]]:
         """Run the Agent and return the response."""
@@ -1078,7 +1078,7 @@ class Agent:
                     )
                     return response
             except ModelProviderError as e:
-                log_warning(f"Attempt {attempt + 1}/{num_attempts} failed: {str(e)}")
+                log_warning(f"Attempt {attempt + 1}/{num_attempts} failed: {e!s}")
                 if isinstance(e, StopAgentRun):
                     raise e
                 last_exception = e
@@ -1113,15 +1113,15 @@ class Agent:
         else:
             if stream:
                 return generator_wrapper(create_run_response_error_event(run_response, error=str(last_exception)))  # type: ignore
-            raise Exception(f"Failed after {num_attempts} attempts.")
+            raise RuntimeError(f"Failed after {num_attempts} attempts.")
 
     async def _arun(
         self,
         run_response: RunResponse,
         run_messages: RunMessages,
         session_id: str,
-        user_id: Optional[str] = None,
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
+        user_id: str | None = None,
+        response_format: Union[Dict, Type[BaseModel]] | None = None,
     ) -> RunResponse:
         """Run the Agent and yield the RunResponse.
 
@@ -1205,8 +1205,8 @@ class Agent:
         run_response: RunResponse,
         run_messages: RunMessages,
         session_id: str,
-        user_id: Optional[str] = None,
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
+        user_id: str | None = None,
+        response_format: Union[Dict, Type[BaseModel]] | None = None,
         stream_intermediate_steps: bool = False,
     ) -> AsyncIterator[RunResponseEvent]:
         """Run the Agent and yield the RunResponse.
@@ -1292,7 +1292,7 @@ class Agent:
 
     async def arun(
         self,
-        message: Optional[Union[str, List, Dict, Message]] = None,
+        message: Optional[Union[str, list, dict, Message]] = None,
         *,
         stream: Optional[bool] = None,
         user_id: Optional[str] = None,
@@ -1301,10 +1301,10 @@ class Agent:
         images: Optional[Sequence[Image]] = None,
         videos: Optional[Sequence[Video]] = None,
         files: Optional[Sequence[File]] = None,
-        messages: Optional[Sequence[Union[Dict, Message]]] = None,
+        messages: Optional[Sequence[Union[dict, Message]]] = None,
         stream_intermediate_steps: Optional[bool] = None,
         retries: Optional[int] = None,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        knowledge_filters: Optional[dict[str, Any]] = None,
         **kwargs: Any,
     ) -> Any:
         """Async Run the Agent and return the response."""
@@ -1502,7 +1502,7 @@ class Agent:
         else:
             if stream:
                 return async_generator_wrapper(create_run_response_error_event(run_response, error=str(last_exception)))
-            raise Exception(f"Failed after {num_attempts} attempts.")
+            raise RuntimeError(f"Failed after {num_attempts} attempts.")
 
     @overload
     def continue_run(
@@ -1510,13 +1510,13 @@ class Agent:
         run_response: Optional[RunResponse] = None,
         *,
         run_id: Optional[str] = None,
-        updated_tools: Optional[List[ToolExecution]] = None,
+        updated_tools: Optional[list[ToolExecution]] = None,
         stream: Literal[False] = False,
         stream_intermediate_steps: Optional[bool] = None,
         user_id: Optional[str] = None,
         session_id: Optional[str] = None,
         retries: Optional[int] = None,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        knowledge_filters: Optional[dict[str, Any]] = None,
     ) -> RunResponse: ...
 
     @overload
@@ -1525,13 +1525,13 @@ class Agent:
         run_response: Optional[RunResponse] = None,
         *,
         run_id: Optional[str] = None,
-        updated_tools: Optional[List[ToolExecution]] = None,
+        updated_tools: Optional[list[ToolExecution]] = None,
         stream: Literal[True] = True,
         stream_intermediate_steps: Optional[bool] = None,
         user_id: Optional[str] = None,
         session_id: Optional[str] = None,
         retries: Optional[int] = None,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        knowledge_filters: Dict[str, Any] | None = None,
     ) -> Iterator[RunResponseEvent]: ...
 
     def continue_run(
@@ -1539,7 +1539,7 @@ class Agent:
         run_response: Optional[RunResponse] = None,
         *,
         run_id: Optional[str] = None,
-        updated_tools: Optional[List[ToolExecution]] = None,
+        updated_tools: Optional[list[ToolExecution]] = None,
         stream: Optional[bool] = None,
         stream_intermediate_steps: Optional[bool] = None,
         user_id: Optional[str] = None,
@@ -1757,7 +1757,7 @@ class Agent:
         else:
             if stream:
                 return generator_wrapper(create_run_response_error_event(run_response, error=str(last_exception)))  # type: ignore
-            raise Exception(f"Failed after {num_attempts} attempts.")
+            raise RuntimeError(f"Failed after {num_attempts} attempts.")
 
     def _continue_run(
         self,
@@ -2159,8 +2159,8 @@ class Agent:
         run_response: RunResponse,
         run_messages: RunMessages,
         session_id: str,
-        user_id: Optional[str] = None,
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
+        user_id: str | None = None,
+        response_format: Union[Dict, Type[BaseModel]] | None = None,
     ) -> RunResponse:
         """Continue a previous run.
 
@@ -2243,8 +2243,8 @@ class Agent:
         run_response: RunResponse,
         run_messages: RunMessages,
         session_id: str,
-        user_id: Optional[str] = None,
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
+        user_id: str | None = None,
+        response_format: Union[Dict, Type[BaseModel]] | None = None,
         stream_intermediate_steps: bool = False,
     ) -> AsyncIterator[RunResponseEvent]:
         """Continue a previous run.
@@ -2326,7 +2326,7 @@ class Agent:
         run_response: RunResponse,
         run_messages: RunMessages,
         session_id: str,
-        user_id: Optional[str] = None,
+        user_id: str | None = None,
     ) -> RunResponse:
         # Set the run response to paused
 
@@ -2353,7 +2353,7 @@ class Agent:
         run_response: RunResponse,
         run_messages: RunMessages,
         session_id: str,
-        user_id: Optional[str] = None,
+        user_id: str | None = None,
     ) -> Iterator[RunResponseEvent]:
         # Set the run response to paused
 
@@ -2394,7 +2394,7 @@ class Agent:
                             run_response.content_type = self.response_model.__name__
                     else:
                         log_warning("Failed to convert response to response_model")
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     log_warning(f"Failed to convert response to output model: {e}")
             else:
                 log_warning("Something went wrong. Run response content is not a string")
@@ -2457,7 +2457,7 @@ class Agent:
         self.model = cast(Model, self.model)
         # Execute the tool
         function_call = self.model.get_function_call_to_run_from_tool_execution(tool, self._functions_for_model)
-        function_call_results: List[Message] = []
+        function_call_results: list[Message] = []
 
         for call_result in self.model.run_function_call(
             function_call=function_call,
@@ -2504,7 +2504,7 @@ class Agent:
 
         # Execute the tool
         function_call = self.model.get_function_call_to_run_from_tool_execution(tool, self._functions_for_model)
-        function_call_results: List[Message] = []
+        function_call_results: list[Message] = []
 
         async for call_result in self.model.arun_function_calls(
             function_calls=[function_call],
@@ -2760,7 +2760,7 @@ class Agent:
                 )
 
             # Build a list of messages that should be added to the AgentMemory
-            messages_for_memory: List[Message] = (
+            messages_for_memory: list[Message] = (
                 [run_messages.user_message] if run_messages.user_message is not None else []
             )
             # Add messages from messages_for_run after the last user message
@@ -2783,7 +2783,7 @@ class Agent:
                     elif isinstance(_im, dict):
                         try:
                             mp = Message(**_im)
-                        except Exception as e:
+                        except (TypeError, ValueError) as e:
                             log_warning(f"Failed to validate message: {e}")
                     else:
                         log_warning(f"Unsupported message type: {type(_im)}")
@@ -2863,7 +2863,7 @@ class Agent:
                     elif isinstance(_im, dict):
                         try:
                             mp = Message(**_im)
-                        except Exception as e:
+                        except Exception as e:  # noqa: BLE001
                             log_warning(f"Failed to validate message during memory update: {e}")
                     else:
                         log_warning(f"Unsupported message type during memory update: {type(_im)}")
@@ -2920,7 +2920,7 @@ class Agent:
                     elif isinstance(_im, dict):
                         try:
                             mp = Message(**_im)
-                        except Exception as e:
+                        except (TypeError, ValueError) as e:
                             log_warning(f"Failed to validate message during memory update: {e}")
                     else:
                         log_warning(f"Unsupported message type: {type(_im)}")
@@ -2944,7 +2944,7 @@ class Agent:
         self,
         run_response: RunResponse,
         run_messages: RunMessages,
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
+        response_format: Optional[Union[dict, type[BaseModel]]] = None,
         stream_intermediate_steps: bool = False,
     ) -> Iterator[RunResponseEvent]:
         self.model = cast(Model, self.model)
@@ -2980,7 +2980,7 @@ class Agent:
 
         # Determine reasoning completed
         if stream_intermediate_steps and reasoning_state["reasoning_started"]:
-            all_reasoning_steps: List[ReasoningStep] = []
+            all_reasoning_steps: list[ReasoningStep] = []
             if run_response and run_response.extra_data and hasattr(run_response.extra_data, "reasoning_steps"):
                 all_reasoning_steps = cast(List[ReasoningStep], run_response.extra_data.reasoning_steps)
 
@@ -3011,7 +3011,7 @@ class Agent:
         self,
         run_response: RunResponse,
         run_messages: RunMessages,
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
+        response_format: Optional[Union[dict, type[BaseModel]]] = None,
         stream_intermediate_steps: bool = False,
     ) -> AsyncIterator[RunResponseEvent]:
         self.model = cast(Model, self.model)
@@ -3049,9 +3049,9 @@ class Agent:
                 yield event
 
         if stream_intermediate_steps and reasoning_state["reasoning_started"]:
-            all_reasoning_steps: List[ReasoningStep] = []
+            all_reasoning_steps: list[ReasoningStep] = []
             if run_response and run_response.extra_data and hasattr(run_response.extra_data, "reasoning_steps"):
-                all_reasoning_steps = cast(List[ReasoningStep], run_response.extra_data.reasoning_steps)
+                all_reasoning_steps = cast(list[ReasoningStep], run_response.extra_data.reasoning_steps)
 
             if all_reasoning_steps:
                 self._add_reasoning_metrics_to_extra_data(reasoning_state["reasoning_time_taken"])
@@ -3081,7 +3081,7 @@ class Agent:
         run_response: RunResponse,
         model_response: ModelResponse,
         model_response_event: Union[ModelResponse, RunResponseEvent, TeamRunResponseEvent],
-        reasoning_state: Optional[Dict[str, Any]] = None,
+        reasoning_state: Optional[dict[str, Any]] = None,
         parse_structured_output: bool = False,
         stream_intermediate_steps: bool = False,
     ) -> Iterator[RunResponseEvent]:
@@ -3410,7 +3410,7 @@ class Agent:
                     elif isinstance(_im, dict):
                         try:
                             parsed_messages.append(Message(**_im))
-                        except Exception as e:
+                        except Exception as e:  # noqa: BLE001
                             log_warning(f"Failed to validate message during memory update: {e}")
                     else:
                         log_warning(f"Unsupported message type: {type(_im)}")
@@ -3440,7 +3440,7 @@ class Agent:
                 for future in as_completed(futures):
                     try:
                         future.result()
-                    except Exception as e:
+                    except Exception as e:  # noqa: BLE001
                         log_warning(f"Error in memory/summary operation: {str(e)}")
 
                 if self.stream_intermediate_steps:
@@ -3481,7 +3481,7 @@ class Agent:
                 elif isinstance(_im, dict):
                     try:
                         parsed_messages.append(Message(**_im))
-                    except Exception as e:
+                    except Exception as e:  # noqa: BLE001
                         log_warning(f"Failed to validate message during memory update: {e}")
                 else:
                     log_warning(f"Unsupported message type: {type(_im)}")
@@ -3506,7 +3506,7 @@ class Agent:
             # Execute all tasks concurrently and handle any errors
             try:
                 await asyncio.gather(*tasks)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 log_warning(f"Error in memory/summary operation: {str(e)}")
 
             if self.stream_intermediate_steps:
@@ -3525,19 +3525,19 @@ class Agent:
             if isinstance(tool, Toolkit):
                 for func in tool.functions:
                     if iscoroutinefunction(tool.functions[func].entrypoint):
-                        raise Exception(
+                        raise ValueError(
                             f"Async tool {tool.name} can't be used with synchronous agent.run() or agent.print_response(). "
                             "Use agent.arun() or agent.aprint_response() instead to use this tool."
                         )
             elif isinstance(tool, Function):
                 if iscoroutinefunction(tool.entrypoint):
-                    raise Exception(
+                    raise ValueError(
                         f"Async function {tool.name} can't be used with synchronous agent.run() or agent.print_response(). "
                         "Use agent.arun() or agent.aprint_response() instead to use this tool."
                     )
             elif callable(tool):
                 if iscoroutinefunction(tool):
-                    raise Exception(
+                    raise ValueError(
                         f"Async function {tool.__name__} can't be used with synchronous agent.run() or agent.print_response(). "
                         "Use agent.arun() or agent.aprint_response() instead to use this tool."
                     )
@@ -3546,9 +3546,9 @@ class Agent:
         self,
         session_id: str,
         async_mode: bool = False,
-        user_id: Optional[str] = None,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
-    ) -> Optional[List[Union[Toolkit, Callable, Function, Dict]]]:
+        user_id: str | None = None,
+        knowledge_filters: Dict[str, Any] | None = None,
+    ) -> List[Union[Toolkit, Callable, Function, Dict]] | None:
         agent_tools: List[Union[Toolkit, Callable, Function, Dict]] = []
 
         # Add provided tools
@@ -3647,9 +3647,9 @@ class Agent:
         self,
         model: Model,
         session_id: str,
-        user_id: Optional[str] = None,
+        user_id: str | None = None,
         async_mode: bool = False,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        knowledge_filters: Dict[str, Any] | None = None,
     ) -> None:
         if self._rebuild_tools:
             self._rebuild_tools = False
@@ -3730,7 +3730,7 @@ class Agent:
                                 self._functions_for_model[func.name] = func
                                 self._tools_for_model.append({"type": "function", "function": func.to_dict()})
                                 log_debug(f"Added tool {func.name}")
-                        except Exception as e:
+                        except (AttributeError, TypeError, ValueError) as e:
                             log_warning(f"Could not add tool {tool}: {e}")
 
     def _model_should_return_structured_output(self):
@@ -3741,7 +3741,7 @@ class Agent:
             and (not self.use_json_mode or self.structured_outputs)
         )
 
-    def _get_response_format(self, model: Optional[Model] = None) -> Optional[Union[Dict, Type[BaseModel]]]:
+    def _get_response_format(self, model: Model | None = None) -> Union[Dict, Type[BaseModel]] | None:
         model = cast(Model, model or self.model)
         if self.response_model is None:
             return None
@@ -3790,7 +3790,7 @@ class Agent:
                     result = value(agent=self) if "agent" in sig.parameters else value()
                     if result is not None:
                         self.context[key] = result
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     log_warning(f"Failed to resolve context for '{key}': {e}")
             else:
                 self.context[key] = value
@@ -3816,11 +3816,11 @@ class Agent:
                     result = await result
 
                 self.context[key] = result
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 log_warning(f"Failed to resolve context for '{key}': {e}")
 
-    def get_agent_data(self) -> Dict[str, Any]:
-        agent_data: Dict[str, Any] = {}
+    def get_agent_data(self) -> dict[str, Any]:
+        agent_data: dict[str, Any] = {}
         if self.name is not None:
             agent_data["name"] = self.name
         if self.agent_id is not None:
@@ -3829,8 +3829,8 @@ class Agent:
             agent_data["model"] = self.model.to_dict()
         return agent_data
 
-    def get_session_data(self) -> Dict[str, Any]:
-        session_data: Dict[str, Any] = {}
+    def get_session_data(self) -> dict[str, Any]:
+        session_data: dict[str, Any] = {}
         if self.session_name is not None:
             session_data["session_name"] = self.session_name
         if self.session_state is not None and len(self.session_state) > 0:
@@ -3849,7 +3849,7 @@ class Agent:
             session_data["audio"] = [aud.to_dict() for aud in self.audio]  # type: ignore
         return session_data
 
-    def get_agent_session(self, session_id: str, user_id: Optional[str] = None) -> AgentSession:
+    def get_agent_session(self, session_id: str, user_id: str | None = None) -> AgentSession:
         from time import time
 
         """Get an AgentSession object, which can be saved to the database"""
@@ -4005,19 +4005,19 @@ class Agent:
                             self.memory.runs = []
                             for run in session.memory["runs"]:
                                 self.memory.runs.append(AgentRun.model_validate(run))
-                        except Exception as e:
+                        except Exception as e:  # noqa: BLE001
                             log_warning(f"Failed to load runs from memory: {e}")
                     if "messages" in session.memory:
                         try:
                             self.memory.messages = [Message.model_validate(m) for m in session.memory["messages"]]
-                        except Exception as e:
+                        except Exception as e:  # noqa: BLE001
                             log_warning(f"Failed to load messages from memory: {e}")
                     if "summary" in session.memory:
                         from agno.memory.summary import SessionSummary
 
                         try:
                             self.memory.summary = SessionSummary.model_validate(session.memory["summary"])
-                        except Exception as e:
+                        except Exception as e:  # noqa: BLE001
                             log_warning(f"Failed to load session summary from memory: {e}")
                     if "memories" in session.memory:
                         from agno.memory.memory import Memory as AgentUserMemory
@@ -4026,7 +4026,7 @@ class Agent:
                             self.memory.memories = [
                                 AgentUserMemory.model_validate(m) for m in session.memory["memories"]
                             ]
-                        except Exception as e:
+                        except Exception as e:  # noqa: BLE001
                             log_warning(f"Failed to load user memories: {e}")
                     if self.memory.create_user_memories:
                         if self.user_id is not None and self.memory.user_id is None:
@@ -4037,7 +4037,7 @@ class Agent:
                             log_debug(f"Memories loaded for user: {self.user_id}")
                         else:
                             log_debug("Memories loaded")
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     log_warning(f"Failed to load AgentMemory: {e}")
             elif isinstance(self.memory, Memory):
                 if "runs" in session.memory:
@@ -4051,7 +4051,7 @@ class Agent:
                                 self.memory.runs[run_session_id].append(TeamRunResponse.from_dict(run))
                             else:
                                 self.memory.runs[run_session_id].append(RunResponse.from_dict(run))
-                    except Exception as e:
+                    except Exception as e:  # noqa: BLE001
                         log_warning(f"Failed to load runs from memory: {e}")
                 if "memories" in session.memory:
                     from agno.memory.v2.memory import UserMemory as UserMemoryV2
@@ -4069,7 +4069,7 @@ class Agent:
                                 }
                                 for user_id, user_memories in session.memory["memories"].items()
                             }
-                    except Exception as e:
+                    except Exception as e:  # noqa: BLE001
                         log_warning(f"Failed to load user memories: {e}")
                 if "summaries" in session.memory:
                     from agno.memory.v2.memory import SessionSummary as SessionSummaryV2
@@ -4082,14 +4082,14 @@ class Agent:
                             }
                             for user_id, user_session_summaries in session.memory["summaries"].items()
                         }
-                    except Exception as e:
+                    except Exception as e:  # noqa: BLE001
                         log_warning(f"Failed to load session summaries: {e}")
         log_debug(f"-*- AgentSession loaded: {session.session_id}")
 
     def read_from_storage(
         self,
         session_id: str,
-    ) -> Optional[AgentSession]:
+    ) -> AgentSession | None:
         """Load the AgentSession from storage
 
         Args:
@@ -4106,7 +4106,7 @@ class Agent:
                 self.load_agent_session(session=self.agent_session)
         return self.agent_session
 
-    def write_to_storage(self, session_id: str, user_id: Optional[str] = None) -> Optional[AgentSession]:
+    def write_to_storage(self, session_id: str, user_id: str | None = None) -> AgentSession | None:
         """Save the AgentSession to storage
 
         Returns:
@@ -4137,7 +4137,7 @@ class Agent:
                         )
                     )
 
-    def load_session(self, force: bool = False) -> Optional[str]:
+    def load_session(self, force: bool = False) -> str | None:
         """Load an existing session from the database and return the session_id.
         If a session does not exist, create a new session.
 
@@ -4219,11 +4219,11 @@ class Agent:
         try:
             result = template.safe_substitute(format_variables)
             return result
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_warning(f"Template substitution failed: {e}")
             return msg
 
-    def get_system_message(self, session_id: str, user_id: Optional[str] = None) -> Optional[Message]:
+    def get_system_message(self, session_id: str, user_id: str | None = None) -> Message | None:
         """Return the system message for the Agent.
 
         1. If the system_message is provided, use that.
@@ -4242,7 +4242,7 @@ class Agent:
             elif callable(self.system_message):
                 sys_message_content = self.system_message(agent=self)
                 if not isinstance(sys_message_content, str):
-                    raise Exception("system_message must return a string")
+                    raise ValueError("system_message must return a string")
 
             # Format the system message with the session state variables
             if self.add_state_in_messages:
@@ -4269,11 +4269,11 @@ class Agent:
             return None
 
         if self.model is None:
-            raise Exception("model not set")
+            raise ValueError("model not set")
 
         # 3. Build and return the default system message for the Agent.
         # 3.1 Build the list of instructions for the system message
-        instructions: List[str] = []
+        instructions: list[str] = []
         if self.instructions is not None:
             _instructions = self.instructions
             if callable(self.instructions):
@@ -4289,7 +4289,7 @@ class Agent:
             instructions.extend(_model_instructions)
 
         # 3.2 Build a list of additional information for the system message
-        additional_information: List[str] = []
+        additional_information: list[str] = []
         # 3.2.1 Add instructions for using markdown
         if self.markdown and self.response_model is None:
             additional_information.append("Use markdown to format your answers.")
@@ -4301,10 +4301,10 @@ class Agent:
 
             if self.timezone_identifier:
                 try:
-                    from zoneinfo import ZoneInfo
+                    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
                     tz = ZoneInfo(self.timezone_identifier)
-                except Exception:
+                except (ZoneInfoNotFoundError, ValueError):
                     log_warning("Invalid timezone identifier")
 
             time = datetime.now(tz) if tz else datetime.now()
@@ -4532,12 +4532,12 @@ class Agent:
     def get_user_message(
         self,
         *,
-        message: Optional[Union[str, List]],
+        message: Optional[Union[str, list]],
         audio: Optional[Sequence[Audio]] = None,
         images: Optional[Sequence[Image]] = None,
         videos: Optional[Sequence[Video]] = None,
         files: Optional[Sequence[File]] = None,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        knowledge_filters: Optional[dict[str, Any]] = None,
         **kwargs: Any,
     ) -> Optional[Message]:
         """Return the user message for the Agent.
@@ -4556,7 +4556,7 @@ class Agent:
             elif callable(message):
                 message_str = message(agent=self)
             else:
-                raise Exception("message must be a string or a callable when add_references is True")
+                raise ValueError("message must be a string or a callable when add_references is True")
 
             try:
                 retrieval_timer = Timer()
@@ -4576,7 +4576,7 @@ class Agent:
                     self.run_response.extra_data.references.append(references)
                 retrieval_timer.stop()
                 log_debug(f"Time to get references: {retrieval_timer.elapsed:.4f}s")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 log_warning(f"Failed to get references: {e}")
 
         # 1. If the user_message is provided, use that.
@@ -4589,7 +4589,7 @@ class Agent:
                 user_message_kwargs = {"agent": self, "message": message, "references": references}
                 user_message_content = self.user_message(**user_message_kwargs)
                 if not isinstance(user_message_content, str):
-                    raise Exception("user_message must return a string")
+                    raise ValueError("user_message must return a string")
 
             if self.add_state_in_messages:
                 user_message_content = self.format_message_with_state_variables(user_message_content)
@@ -4668,15 +4668,15 @@ class Agent:
     def get_run_messages(
         self,
         *,
-        message: Optional[Union[str, List, Dict, Message]] = None,
+        message: Optional[Union[str, list, dict, Message]] = None,
         session_id: str,
         user_id: Optional[str] = None,
-        audio: Optional[Sequence[Audio]] = None,
-        images: Optional[Sequence[Image]] = None,
-        videos: Optional[Sequence[Video]] = None,
-        files: Optional[Sequence[File]] = None,
-        messages: Optional[Sequence[Union[Dict, Message]]] = None,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        audio: Optional[list[Audio]] = None,
+        images: Optional[list[Image]] = None,
+        videos: Optional[list[Video]] = None,
+        files: Optional[list[File]] = None,
+        messages: Optional[list[Union[dict, Message]]] = None,
+        knowledge_filters: Optional[dict[str, Any]] = None,
         **kwargs: Any,
     ) -> RunMessages:
         """This function returns a RunMessages object with the following attributes:
@@ -4715,7 +4715,7 @@ class Agent:
 
         # 2. Add extra messages to run_messages if provided
         if self.add_messages is not None:
-            messages_to_add_to_run_response: List[Message] = []
+            messages_to_add_to_run_response: list[Message] = []
             if run_messages.extra_messages is None:
                 run_messages.extra_messages = []
 
@@ -4730,7 +4730,7 @@ class Agent:
                         messages_to_add_to_run_response.append(_m_parsed)
                         run_messages.messages.append(_m_parsed)
                         run_messages.extra_messages.append(_m_parsed)
-                    except Exception as e:
+                    except ValueError as e:
                         log_warning(f"Failed to validate message: {e}")
             # Add the extra messages to the run_response
             if len(messages_to_add_to_run_response) > 0:
@@ -4747,7 +4747,7 @@ class Agent:
         if self.add_history_to_messages:
             from copy import deepcopy
 
-            history: List[Message] = []
+            history: list[Message] = []
             if isinstance(self.memory, AgentMemory):
                 history = self.memory.get_messages_from_last_n_runs(
                     last_n=self.num_history_runs, skip_role=self.system_message_role
@@ -4774,7 +4774,7 @@ class Agent:
                 run_messages.messages += history_copy
 
         # 4.Add user message to run_messages
-        user_message: Optional[Message] = None
+        user_message: Message | None = None
         # 4.1 Build user message if message is None, str or list
         if message is None or isinstance(message, str) or isinstance(message, list):
             user_message = self.get_user_message(
@@ -4793,7 +4793,7 @@ class Agent:
         elif isinstance(message, dict):
             try:
                 user_message = Message.model_validate(message)
-            except Exception as e:
+            except ValueError as e:
                 log_warning(f"Failed to validate message: {e}")
         # Add user message to run_messages
         if user_message is not None:
@@ -4814,14 +4814,14 @@ class Agent:
                         if run_messages.extra_messages is None:
                             run_messages.extra_messages = []
                         run_messages.extra_messages.append(Message.model_validate(_m))
-                    except Exception as e:
+                    except Exception as e:  # noqa: BLE001
                         log_warning(f"Failed to validate message: {e}")
 
         return run_messages
 
     def get_continue_run_messages(
         self,
-        messages: List[Message],
+        messages: list[Message],
     ) -> RunMessages:
         """This function returns a RunMessages object with the following attributes:
             - system_message: The system message for this run
@@ -4855,7 +4855,7 @@ class Agent:
         return run_messages
 
     def get_messages_for_parser_model(
-        self, model_response: ModelResponse, response_format: Optional[Union[Dict, Type[BaseModel]]]
+        self, model_response: ModelResponse, response_format: Optional[Union[dict, type[BaseModel]]]
     ) -> List[Message]:
         """Get the messages for the parser model."""
         system_content = (
@@ -4873,7 +4873,7 @@ class Agent:
         ]
 
     def get_messages_for_parser_model_stream(
-        self, run_response: RunResponse, response_format: Optional[Union[Dict, Type[BaseModel]]]
+        self, run_response: RunResponse, response_format: Optional[Union[dict, type[BaseModel]]]
     ) -> List[Message]:
         """Get the messages for the parser model."""
         system_content = (
@@ -4890,7 +4890,7 @@ class Agent:
             Message(role="user", content=run_response.content),
         ]
 
-    def get_session_summary(self, session_id: Optional[str] = None, user_id: Optional[str] = None):
+    def get_session_summary(self, session_id: str | None = None, user_id: str | None = None):
         """Get the session summary for the given session ID and user ID."""
         if self.memory is None:
             return None
@@ -4909,7 +4909,7 @@ class Agent:
         else:
             raise ValueError(f"Memory type {type(self.memory)} not supported")
 
-    def get_user_memories(self, user_id: Optional[str] = None) -> Optional[List[UserMemory]]:
+    def get_user_memories(self, user_id: Optional[str] = None) -> Optional[list[UserMemory]]:
         """Get the user memories for the given user ID."""
         if self.memory is None:
             return None
@@ -4924,11 +4924,11 @@ class Agent:
         else:
             raise ValueError(f"Memory type {type(self.memory)} not supported")
 
-    def deep_copy(self, *, update: Optional[Dict[str, Any]] = None) -> Agent:
+    def deep_copy(self, *, update: Optional[dict[str, Any]] = None) -> Agent:
         """Create and return a deep copy of this Agent, optionally updating fields.
 
         Args:
-            update (Optional[Dict[str, Any]]): Optional dictionary of fields for the new Agent.
+            update (Optional[dict[str, Any]]): Optional dictionary of fields for the new Agent.
 
         Returns:
             Agent: A new Agent instance.
@@ -4938,7 +4938,7 @@ class Agent:
         # Do not copy agent_session and session_name to the new agent
         excluded_fields = ["agent_session"]
         # Extract the fields to set for the new Agent
-        fields_for_new_agent: Dict[str, Any] = {}
+        fields_for_new_agent: dict[str, Any] = {}
 
         for f in fields(self):
             if f.name in excluded_fields:
@@ -4967,10 +4967,10 @@ class Agent:
         elif field_name in ("memory", "storage", "model", "reasoning_model"):
             try:
                 return deepcopy(field_value)
-            except Exception:
+            except Exception:  # noqa: BLE001
                 try:
                     return copy(field_value)
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     log_warning(f"Failed to copy field: {field_name} - {e}")
                     return field_value
 
@@ -4978,10 +4978,10 @@ class Agent:
         elif isinstance(field_value, (list, dict, set)):
             try:
                 return deepcopy(field_value)
-            except Exception:
+            except Exception:  # noqa: BLE001
                 try:
                     return copy(field_value)
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     log_warning(f"Failed to copy field: {field_name} - {e}")
                     return field_value
 
@@ -4989,10 +4989,10 @@ class Agent:
         elif isinstance(field_value, BaseModel):
             try:
                 return field_value.model_copy(deep=True)
-            except Exception:
+            except Exception:  # noqa: BLE001
                 try:
                     return field_value.model_copy(deep=False)
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     log_warning(f"Failed to copy field: {field_name} - {e}")
                     return field_value
 
@@ -5001,7 +5001,7 @@ class Agent:
             from copy import copy
 
             return copy(field_value)
-        except Exception:
+        except Exception:  # noqa: BLE001
             # If copy fails, return as is
             return field_value
 
@@ -5024,7 +5024,7 @@ class Agent:
                     member_agent_task += (
                         f"\n\n<additional_information>\n{additional_information}\n</additional_information>"
                     )
-            except Exception as e:
+            except (AttributeError, TypeError) as e:
                 log_warning(f"Failed to add additional information to the member agent: {e}")
 
             member_agent_session_id = member_agent.session_id
@@ -5058,7 +5058,7 @@ class Agent:
                 elif issubclass(type(member_agent_run_response.content), BaseModel):
                     try:
                         yield member_agent_run_response.content.model_dump_json(indent=2)
-                    except Exception as e:
+                    except (TypeError, ValueError) as e:
                         yield str(e)
                 else:
                     try:
@@ -5123,8 +5123,8 @@ class Agent:
         return ""
 
     def get_relevant_docs_from_knowledge(
-        self, query: str, num_documents: Optional[int] = None, filters: Optional[Dict[str, Any]] = None, **kwargs
-    ) -> Optional[List[Union[Dict[str, Any], str]]]:
+        self, query: str, num_documents: Optional[int] = None, filters: Optional[dict[str, Any]] = None, **kwargs
+    ) -> Optional[list[Union[dict[str, Any], str]]]:
         """Get relevant docs from the knowledge base to answer a query.
 
         Args:
@@ -5158,7 +5158,7 @@ class Agent:
 
             try:
                 sig = signature(self.retriever)
-                retriever_kwargs: Dict[str, Any] = {}
+                retriever_kwargs: dict[str, Any] = {}
                 if "agent" in sig.parameters:
                     retriever_kwargs = {"agent": self}
                 if "filters" in sig.parameters:
@@ -5181,7 +5181,7 @@ class Agent:
                 num_documents = self.knowledge.num_documents
 
             log_debug(f"Searching knowledge base with filters: {filters}")
-            relevant_docs: List[Document] = self.knowledge.search(
+            relevant_docs: list[Document] = self.knowledge.search(
                 query=query, num_documents=num_documents, filters=filters
             )
 
@@ -5219,7 +5219,7 @@ class Agent:
 
             try:
                 sig = signature(self.retriever)
-                retriever_kwargs: Dict[str, Any] = {}
+                retriever_kwargs: dict[str, Any] = {}
                 if "agent" in sig.parameters:
                     retriever_kwargs = {"agent": self}
                 if "filters" in sig.parameters:
@@ -5247,7 +5247,7 @@ class Agent:
                 num_documents = self.knowledge.num_documents
 
             log_debug(f"Searching knowledge base with filters: {filters}")
-            relevant_docs: List[Document] = await self.knowledge.async_search(
+            relevant_docs: list[Document] = await self.knowledge.async_search(
                 query=query, num_documents=num_documents, filters=filters
             )
 
@@ -5260,7 +5260,7 @@ class Agent:
             log_warning(f"Error searching knowledge base: {e}")
             raise e
 
-    def convert_documents_to_string(self, docs: List[Union[Dict[str, Any], str]]) -> str:
+    def convert_documents_to_string(self, docs: list[Union[dict[str, Any], str]]) -> str:
         if docs is None or len(docs) == 0:
             return ""
 
@@ -5298,13 +5298,13 @@ class Agent:
                     # Try to serialize each value individually
                     json.dumps({key: value}, default=str)
                     sanitized_context[key] = value
-                except Exception:
+                except Exception:  # noqa: BLE001
                     # If serialization fails, convert to string representation
                     sanitized_context[key] = str(value)
 
             try:
                 return json.dumps(sanitized_context, indent=2)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 log_error(f"Failed to convert sanitized context to JSON: {e}")
                 return str(context)
 
@@ -5337,7 +5337,7 @@ class Agent:
                     import json
 
                     fn_path.write_text(json.dumps(self.run_response.content, indent=2))
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 log_warning(f"Failed to save output to file: {e}")
 
     def update_run_response_with_reasoning(
@@ -5380,8 +5380,8 @@ class Agent:
         else:
             self.run_response.reasoning_content += reasoning_content
 
-    def aggregate_metrics_from_messages(self, messages: List[Message]) -> Dict[str, Any]:
-        aggregated_metrics: Dict[str, Any] = defaultdict(list)
+    def aggregate_metrics_from_messages(self, messages: List[Message]) -> dict[str, Any]:
+        aggregated_metrics: dict[str, Any] = defaultdict(list)
         assistant_message_role = self.model.assistant_message_role if self.model is not None else "assistant"
         for m in messages:
             if m.role == assistant_message_role and m.metrics is not None and m.from_history is False:
@@ -5394,7 +5394,7 @@ class Agent:
             aggregated_metrics = dict(aggregated_metrics)
         return aggregated_metrics
 
-    def calculate_metrics(self, messages: List[Message]) -> SessionMetrics:
+    def calculate_metrics(self, messages: list[Message]) -> SessionMetrics:
         session_metrics = SessionMetrics()
         assistant_message_role = self.model.assistant_message_role if self.model is not None else "assistant"
         for m in messages:
@@ -5406,7 +5406,7 @@ class Agent:
         """Rename the Agent and save to storage"""
 
         if self.session_id is None and session_id is None:
-            raise Exception("Session ID is not set")
+            raise ValueError("Session ID is not set")
 
         session_id = session_id or self.session_id
 
@@ -5423,7 +5423,7 @@ class Agent:
         """Rename the current session and save to storage"""
 
         if self.session_id is None and session_id is None:
-            raise Exception("Session ID is not set")
+            raise ValueError("Session ID is not set")
 
         session_id = session_id or self.session_id
 
@@ -5440,7 +5440,7 @@ class Agent:
         """Generate a name for the session using the first 6 messages from the memory"""
 
         if self.model is None:
-            raise Exception("Model not set")
+            raise ValueError("Model not set")
 
         gen_session_name_prompt = "Conversation\n"
         messages_for_generating_session_name = []
@@ -5481,7 +5481,7 @@ class Agent:
         """Automatically rename the session and save to storage"""
 
         if self.session_id is None:
-            raise Exception("Session ID is not set")
+            raise ValueError("Session ID is not set")
 
         # -*- Read from storage
         self.read_from_storage(session_id=self.session_id)  # type: ignore
@@ -5502,7 +5502,7 @@ class Agent:
         # -*- Delete session
         self.storage.delete_session(session_id=session_id)
 
-    def get_messages_for_session(self, session_id: Optional[str] = None) -> List[Message]:
+    def get_messages_for_session(self, session_id: str | None = None) -> list[Message]:
         """Get messages for a session"""
         _session_id = session_id or self.session_id
         if _session_id is None:
@@ -5557,13 +5557,13 @@ class Agent:
                 self.run_response.audio = []
             self.run_response.audio.append(audio)
 
-    def get_images(self) -> Optional[List[ImageArtifact]]:
+    def get_images(self) -> list[ImageArtifact] | None:
         return self.images
 
-    def get_videos(self) -> Optional[List[VideoArtifact]]:
+    def get_videos(self) -> list[VideoArtifact] | None:
         return self.videos
 
-    def get_audio(self) -> Optional[List[AudioArtifact]]:
+    def get_audio(self) -> list[AudioArtifact] | None:
         return self.audio
 
     ###########################################################################
@@ -5629,7 +5629,7 @@ class Agent:
         use_default_reasoning = False
 
         # Get the reasoning model
-        reasoning_model: Optional[Model] = self.reasoning_model
+        reasoning_model: Model | None = self.reasoning_model
         reasoning_model_provided = reasoning_model is not None
         if reasoning_model is None and self.model is not None:
             from copy import deepcopy
@@ -5662,7 +5662,7 @@ class Agent:
             is_ai_foundry = is_ai_foundry_reasoning_model(reasoning_model)
 
             if is_deepseek or is_groq or is_openai or is_ollama or is_ai_foundry:
-                reasoning_message: Optional[Message] = None
+                reasoning_message: Message | None = None
                 if is_deepseek:
                     from agno.reasoning.deepseek import get_deepseek_reasoning
 
@@ -5731,7 +5731,7 @@ class Agent:
             from agno.reasoning.helpers import get_next_action, update_messages_with_reasoning
 
             # Get default reasoning agent
-            reasoning_agent: Optional[Agent] = self.reasoning_agent  # type: ignore
+            reasoning_agent: Agent | None = self.reasoning_agent  # type: ignore
             if reasoning_agent is None:
                 reasoning_agent = get_default_reasoning_agent(
                     reasoning_model=reasoning_model,
@@ -5762,8 +5762,8 @@ class Agent:
 
             step_count = 1
             next_action = NextAction.CONTINUE
-            reasoning_messages: List[Message] = []
-            all_reasoning_steps: List[ReasoningStep] = []
+            reasoning_messages: list[Message] = []
+            all_reasoning_steps: list[ReasoningStep] = []
             log_debug("Starting Reasoning", center=True, symbol="=")
             while next_action == NextAction.CONTINUE and step_count < self.reasoning_max_steps:
                 log_debug(f"Step {step_count}", center=True, symbol="=")
@@ -5783,7 +5783,7 @@ class Agent:
                         log_warning("Reasoning error. Reasoning steps are empty, continuing regular session...")
                         break
 
-                    reasoning_steps: List[ReasoningStep] = reasoning_agent_response.content.reasoning_steps
+                    reasoning_steps: list[ReasoningStep] = reasoning_agent_response.content.reasoning_steps
                     all_reasoning_steps.extend(reasoning_steps)
                     # Yield reasoning steps
                     if self.stream_intermediate_steps:
@@ -5815,7 +5815,7 @@ class Agent:
                     next_action = get_next_action(reasoning_steps[-1])
                     if next_action == NextAction.FINAL_ANSWER:
                         break
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     log_error(f"Reasoning error: {e}")
                     break
 
@@ -5852,7 +5852,7 @@ class Agent:
         use_default_reasoning = False
 
         # Get the reasoning model
-        reasoning_model: Optional[Model] = self.reasoning_model
+        reasoning_model: Model | None = self.reasoning_model
         reasoning_model_provided = reasoning_model is not None
         if reasoning_model is None and self.model is not None:
             from copy import deepcopy
@@ -5885,7 +5885,7 @@ class Agent:
             is_ai_foundry = is_ai_foundry_reasoning_model(reasoning_model)
 
             if is_deepseek or is_groq or is_openai or is_ollama or is_ai_foundry:
-                reasoning_message: Optional[Message] = None
+                reasoning_message: Message | None = None
                 if is_deepseek:
                     from agno.reasoning.deepseek import aget_deepseek_reasoning
 
@@ -5954,7 +5954,7 @@ class Agent:
             from agno.reasoning.helpers import get_next_action, update_messages_with_reasoning
 
             # Get default reasoning agent
-            reasoning_agent: Optional[Agent] = self.reasoning_agent  # type: ignore
+            reasoning_agent: Agent | None = self.reasoning_agent  # type: ignore
             if reasoning_agent is None:
                 reasoning_agent = get_default_reasoning_agent(
                     reasoning_model=reasoning_model,
@@ -5986,8 +5986,8 @@ class Agent:
 
             step_count = 1
             next_action = NextAction.CONTINUE
-            reasoning_messages: List[Message] = []
-            all_reasoning_steps: List[ReasoningStep] = []
+            reasoning_messages: list[Message] = []
+            all_reasoning_steps: list[ReasoningStep] = []
             log_debug("Starting Reasoning", center=True, symbol="=")
             while next_action == NextAction.CONTINUE and step_count < self.reasoning_max_steps:
                 log_debug(f"Step {step_count}", center=True, symbol="=")
@@ -6005,7 +6005,7 @@ class Agent:
                         log_warning("Reasoning error. Reasoning steps are empty, continuing regular session...")
                         break
 
-                    reasoning_steps: List[ReasoningStep] = reasoning_agent_response.content.reasoning_steps
+                    reasoning_steps: list[ReasoningStep] = reasoning_agent_response.content.reasoning_steps
                     all_reasoning_steps.extend(reasoning_steps)
                     # Yield reasoning steps
                     if self.stream_intermediate_steps:
@@ -6071,7 +6071,7 @@ class Agent:
         messages_for_parser_model: list,
     ) -> None:
         """Common logic for processing parser model response."""
-        parser_model_response_message: Optional[Message] = None
+        parser_model_response_message: Message | None = None
         for message in reversed(messages_for_parser_model):
             if message.role == "assistant":
                 parser_model_response_message = message
@@ -6149,7 +6149,7 @@ class Agent:
                         stream_intermediate_steps=stream_intermediate_steps,
                     )
 
-                parser_model_response_message: Optional[Message] = None
+                parser_model_response_message: Message | None = None
                 for message in reversed(messages_for_parser_model):
                     if message.role == "assistant":
                         parser_model_response_message = message
@@ -6195,7 +6195,7 @@ class Agent:
                     ):
                         yield event
 
-                parser_model_response_message: Optional[Message] = None
+                parser_model_response_message: Message | None = None
                 for message in reversed(messages_for_parser_model):
                     if message.role == "assistant":
                         parser_model_response_message = message
@@ -6224,7 +6224,7 @@ class Agent:
     # Default Tools
     ###########################################################################
 
-    def get_update_user_memory_function(self, user_id: Optional[str] = None, async_mode: bool = False) -> Function:
+    def get_update_user_memory_function(self, user_id: str | None = None, async_mode: bool = False) -> Function:
         def update_user_memory(task: str) -> str:
             """Use this function to submit a task to modify the Agent's memory.
             Describe the task in detail and be specific.
@@ -6264,7 +6264,7 @@ class Agent:
         return Function.from_callable(update_user_memory_function, name="update_user_memory")
 
     def get_chat_history_function(self, session_id: str) -> Callable:
-        def get_chat_history(num_chats: Optional[int] = None) -> str:
+        def get_chat_history(num_chats: int | None = None) -> str:
             """Use this function to get the chat history between the user and agent.
 
             Args:
@@ -6283,7 +6283,7 @@ class Agent:
             """
             import json
 
-            history: List[Dict[str, Any]] = []
+            history: list[dict[str, Any]] = []
             if isinstance(self.memory, AgentMemory):
                 agent_chats = self.memory.get_message_pairs()
 
@@ -6348,7 +6348,7 @@ class Agent:
         return get_tool_call_history
 
     def search_knowledge_base_function(
-        self, knowledge_filters: Optional[Dict[str, Any]] = None, async_mode: bool = False
+        self, knowledge_filters: Optional[dict[str, Any]] = None, async_mode: bool = False
     ) -> Function:
         """Factory function to create a search_knowledge_base function with filters."""
 
@@ -6423,11 +6423,11 @@ class Agent:
         return Function.from_callable(search_knowledge_base_function, name="search_knowledge_base")
 
     def search_knowledge_base_with_agentic_filters_function(
-        self, knowledge_filters: Optional[Dict[str, Any]] = None, async_mode: bool = False
+        self, knowledge_filters: Optional[dict[str, Any]] = None, async_mode: bool = False
     ) -> Function:
         """Factory function to create a search_knowledge_base function with filters."""
 
-        def search_knowledge_base(query: str, filters: Optional[Dict[str, Any]] = None) -> str:
+        def search_knowledge_base(query: str, filters: Optional[dict[str, Any]] = None) -> str:
             """Use this function to search the knowledge base for information about a query.
 
             Args:
@@ -6463,7 +6463,7 @@ class Agent:
                 return "No documents found"
             return self.convert_documents_to_string(docs_from_knowledge)
 
-        async def asearch_knowledge_base(query: str, filters: Optional[Dict[str, Any]] = None) -> str:
+        async def asearch_knowledge_base(query: str, filters: Optional[dict[str, Any]] = None) -> str:
             """Use this function to search the knowledge base for information about a query asynchronously.
 
             Args:
@@ -6503,8 +6503,8 @@ class Agent:
         return Function.from_callable(search_knowledge_base_function, name="search_knowledge_base_with_agentic_filters")
 
     def _get_agentic_or_user_search_filters(
-        self, filters: Optional[Dict[str, Any]], effective_filters: Optional[Dict[str, Any]]
-    ) -> Dict[str, Any]:
+        self, filters: Optional[dict[str, Any]], effective_filters: Optional[dict[str, Any]]
+    ) -> dict[str, Any]:
         """Helper function to determine the final filters to use for the search.
 
         Args:
@@ -6568,7 +6568,7 @@ class Agent:
         self.memory = cast(AgentMemory, self.memory)
         try:
             return self.memory.update_memory(input=task, force=True) or "Memory updated successfully"
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             return f"Failed to update memory: {e}"
 
     ###########################################################################
@@ -6592,10 +6592,10 @@ class Agent:
                 ),
                 monitor=self.monitoring,
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_debug(f"Could not create agent monitor: {e}")
 
-    def _create_run_data(self) -> Dict[str, Any]:
+    def _create_run_data(self) -> dict[str, Any]:
         """Create and return the run data dictionary."""
         run_response_format = "text"
         self.run_response = cast(RunResponse, self.run_response)
@@ -6612,7 +6612,7 @@ class Agent:
                 if isinstance(func, Function)
             }
 
-        run_data: Dict[str, Any] = {
+        run_data: dict[str, Any] = {
             "functions": functions,
             "metrics": self.run_response.metrics,
         }
@@ -6651,7 +6651,7 @@ class Agent:
                     config=self.get_agent_config_dict(),
                 )
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_warning(f"Could not create Agent: {e}")
 
     async def _aregister_agent(self) -> None:
@@ -6672,7 +6672,7 @@ class Agent:
                     config=self.get_agent_config_dict(),
                 )
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_debug(f"Could not create Agent app: {e}")
 
     def _log_agent_run(self, session_id: str, user_id: Optional[str] = None) -> None:
@@ -6699,7 +6699,7 @@ class Agent:
                 ),
                 monitor=self.monitoring,
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_debug(f"Could not create agent event: {e}")
 
     async def _alog_agent_run(self, session_id: str, user_id: Optional[str] = None) -> None:
@@ -6735,7 +6735,7 @@ class Agent:
 
     def print_response(
         self,
-        message: Optional[Union[List, Dict, str, Message]] = None,
+        message: Optional[Union[list, dict, str, Message]] = None,
         *,
         session_id: Optional[str] = None,
         user_id: Optional[str] = None,
@@ -6752,7 +6752,7 @@ class Agent:
         show_full_reasoning: bool = False,
         console: Optional[Any] = None,
         # Add tags to include in markdown content
-        tags_to_include_in_markdown: Set[str] = {"think", "thinking"},
+        tags_to_include_in_markdown: set[str] = {"think", "thinking"},
         knowledge_filters: Optional[Dict[str, Any]] = None,
         **kwargs: Any,
     ) -> None:
@@ -6776,8 +6776,8 @@ class Agent:
         if stream:
             _response_content: str = ""
             _response_thinking: str = ""
-            response_content_batch: Union[str, JSON, Markdown] = ""
-            reasoning_steps: List[ReasoningStep] = []
+            response_content_batch: str | JSON | Markdown = ""
+            reasoning_steps: list[ReasoningStep] = []
 
             with Live(console=console) as live_log:
                 status = Status("Thinking...", spinner="aesthetic", speed=0.4, refresh_per_second=10)
@@ -6832,12 +6832,12 @@ class Agent:
                                         response_content_batch = JSON(  # type: ignore
                                             resp.content.model_dump_json(exclude_none=True), indent=2
                                         )
-                                    except Exception as e:
+                                    except (TypeError, ValueError, OverflowError) as e:
                                         log_warning(f"Failed to convert response to JSON: {e}")
                                 else:
                                     try:
                                         response_content_batch = JSON(json.dumps(resp.content), indent=4)
-                                    except Exception as e:
+                                    except (TypeError, ValueError, OverflowError) as e:
                                         log_warning(f"Failed to convert response to JSON: {e}")
                             if hasattr(resp, "thinking") and resp.thinking is not None:
                                 _response_thinking += resp.thinking
@@ -7108,7 +7108,7 @@ class Agent:
                     panels.append(tool_calls_panel)
                     live_log.update(Group(*panels))
 
-                response_content_batch: Union[str, JSON, Markdown] = ""  # type: ignore
+                response_content_batch: str | JSON | Markdown = ""  # type: ignore
                 if isinstance(run_response, RunResponse):
                     if isinstance(run_response.content, str):
                         if self.markdown:
@@ -7121,12 +7121,12 @@ class Agent:
                             response_content_batch = JSON(
                                 run_response.content.model_dump_json(exclude_none=True), indent=2
                             )
-                        except Exception as e:
+                        except (TypeError, ValueError, OverflowError) as e:
                             log_warning(f"Failed to convert response to JSON: {e}")
                     else:
                         try:
                             response_content_batch = JSON(json.dumps(run_response.content), indent=4)
-                        except Exception as e:
+                        except (TypeError, ValueError, OverflowError) as e:
                             log_warning(f"Failed to convert response to JSON: {e}")
 
                 # Create panel for response
@@ -7183,9 +7183,9 @@ class Agent:
 
     async def aprint_response(
         self,
-        message: Optional[Union[List, Dict, str, Message]] = None,
+        message: Optional[Union[list, dict, str, Message]] = None,
         *,
-        messages: Optional[List[Union[Dict, Message]]] = None,
+        messages: Optional[list[Union[dict, Message]]] = None,
         session_id: Optional[str] = None,
         user_id: Optional[str] = None,
         audio: Optional[Sequence[Audio]] = None,
@@ -7200,8 +7200,8 @@ class Agent:
         show_full_reasoning: bool = False,
         console: Optional[Any] = None,
         # Add tags to include in markdown content
-        tags_to_include_in_markdown: Set[str] = {"think", "thinking"},
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        tags_to_include_in_markdown: set[str] = {"think", "thinking"},
+        knowledge_filters: Optional[dict[str, Any]] = None,
         **kwargs: Any,
     ) -> None:
         import json
@@ -7224,7 +7224,7 @@ class Agent:
         if stream:
             _response_content: str = ""
             _response_thinking: str = ""
-            reasoning_steps: List[ReasoningStep] = []
+            reasoning_steps: list[ReasoningStep] = []
             response_content_batch: Union[str, JSON, Markdown] = ""
 
             with Live(console=console) as live_log:
@@ -7281,12 +7281,12 @@ class Agent:
                                     response_content_batch = JSON(
                                         resp.content.model_dump_json(exclude_none=True), indent=2
                                     )  # type: ignore
-                                except Exception as e:
+                                except Exception as e:  # noqa: BLE001
                                     log_warning(f"Failed to convert response to JSON: {e}")
                             else:
                                 try:
                                     response_content_batch = JSON(json.dumps(resp.content), indent=4)
-                                except Exception as e:
+                                except Exception as e:  # noqa: BLE001
                                     log_warning(f"Failed to convert response to JSON: {e}")
                             if resp.thinking is not None:
                                 _response_thinking += resp.thinking
@@ -7568,12 +7568,12 @@ class Agent:
                             response_content_batch = JSON(
                                 run_response.content.model_dump_json(exclude_none=True), indent=2
                             )
-                        except Exception as e:
+                        except Exception as e:  # noqa: BLE001
                             log_warning(f"Failed to convert response to JSON: {e}")
                     else:
                         try:
                             response_content_batch = JSON(json.dumps(run_response.content), indent=4)
-                        except Exception as e:
+                        except Exception as e:  # noqa: BLE001
                             log_warning(f"Failed to convert response to JSON: {e}")
 
                 # Create panel for response
@@ -7629,7 +7629,7 @@ class Agent:
                 live_log.update(Group(*panels))
 
     def update_reasoning_content_from_tool_call(
-        self, tool_name: str, tool_args: Dict[str, Any]
+        self, tool_name: str, tool_args: dict[str, Any]
     ) -> Optional[ReasoningStep]:
         """Update reasoning_content based on tool calls that look like thinking or reasoning tools."""
 
@@ -7758,13 +7758,13 @@ class Agent:
                 # Add the metrics message to the reasoning_messages
                 self.run_response.extra_data.reasoning_messages.append(metrics_message)
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             # Log the error but don't crash
             from agno.utils.log import log_error
 
             log_error(f"Failed to add reasoning metrics to extra_data: {str(e)}")
 
-    def _get_effective_filters(self, knowledge_filters: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
+    def _get_effective_filters(self, knowledge_filters: Optional[dict[str, Any]] = None) -> Optional[dict[str, Any]]:
         """
         Determine which knowledge filters to use, with priority to run-level filters.
 
@@ -7845,7 +7845,7 @@ class Agent:
                                         all_messages.append(Message.model_validate(user_msg))
                                         all_messages.append(Message.model_validate(assistant_msg))
                                         message_count += 1
-                                except Exception as e:
+                                except Exception as e:  # noqa: BLE001
                                     log_warning(f"Error processing message pair: {e}")
                                     continue
 
@@ -7862,7 +7862,7 @@ class Agent:
         emoji: str = ":sunglasses:",
         stream: bool = False,
         markdown: bool = False,
-        exit_on: Optional[List[str]] = None,
+        exit_on: Optional[list[str]] = None,
         **kwargs: Any,
     ) -> None:
         """Run an interactive command-line interface to interact with the agent."""
@@ -7894,8 +7894,8 @@ class Agent:
                 message=message, stream=stream, markdown=markdown, user_id=user_id, session_id=session_id, **kwargs
             )
 
-    def get_agent_config_dict(self) -> Dict[str, Any]:
-        tools: List[Dict[str, Any]] = []
+    def get_agent_config_dict(self) -> dict[str, Any]:
+        tools: list[dict[str, Any]] = []
         if self.tools is not None:
             if not hasattr(self, "_tools_for_model") or self._tools_for_model is None:
                 team_model = self.model
@@ -7977,7 +7977,7 @@ class Agent:
         emoji: str = ":sunglasses:",
         stream: bool = False,
         markdown: bool = False,
-        exit_on: Optional[List[str]] = None,
+        exit_on: Optional[list[str]] = None,
         **kwargs: Any,
     ) -> None:
         """
