@@ -60,7 +60,7 @@ def custom_crawl4ai_tools():
 
 def create_mock_crawler_result(
     raw_markdown: str = "This is the extracted content from the webpage.",
-    fit_markdown: str = None,
+    fit_markdown: str | None = None,
     html: str = "<html><body>Test content</body></html>",
     text: str = "Test text content",
     success: bool = True,
@@ -296,11 +296,14 @@ def test_crawl_with_multiple_urls_and_errors(crawl4ai_tools, mock_async_crawler)
     # Configure arun to fail for second URL
     call_count = 0
 
+    class CrawlConnectionError(Exception):
+        pass
+
     async def mock_arun(url, config):
         nonlocal call_count
         call_count += 1
         if call_count == 2:
-            raise Exception("Connection failed")
+            raise CrawlConnectionError("Connection failed")
         return create_mock_crawler_result(raw_markdown=f"Content from {url}")
 
     mock_async_crawler.arun = mock_arun
