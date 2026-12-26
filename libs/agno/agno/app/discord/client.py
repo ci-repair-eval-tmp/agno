@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from os import getenv
 from typing import Optional
 
@@ -24,7 +26,7 @@ except (ImportError, ModuleNotFoundError):
 class RequiresConfirmationView(discord.ui.View):
     def __init__(self):
         super().__init__()
-        self.value = None
+        self.value: Optional[bool] = None
 
     @discord.ui.button(label="Confirm", style=discord.ButtonStyle.primary)
     async def confirm(self, interaction: discord.Interaction, button: discord.ui.Button, ):
@@ -146,7 +148,7 @@ class DiscordClient:
             tool.confirmed = view.value if view.value is not None else False
 
         for tool in run_response.tools_requiring_user_input:
-            input_schema: List[UserInputField] = tool.user_input_schema
+            input_schema: List[UserInputField] = tool.user_input_schema or []
             RequiresUserInputModal = type(
                 "RequiresUserInputModal",
                 (discord.ui.Modal,),
@@ -166,11 +168,11 @@ class DiscordClient:
 
             await thread.send_modal(RequiresUserInputModal())
 
-        if self.agent:
-            return await self.agent.acontinue_run(run_response=run_response, )
+        if self.agent and isinstance(run_response, RunResponse):
+            return await self.agent.acontinue_run(run_response=run_response)
         return None
 
-    async def _handle_response_in_thread(self, response: RunResponse, thread: discord.TextChannel):
+    async def _handle_response_in_thread(self, response: RunResponse | TeamRunResponse, thread: discord.TextChannel):
         if response.is_paused:
             response = await self._handle_hitl(response, thread)
 
