@@ -24,7 +24,7 @@ def test_print_response_with_message_panel():
 
     mock_console = Mock(spec=Console)
 
-    with patch("rich.live.Live") as mock_live_class:
+    with patch("rich.live.Live") as mock_live_class:  # noqa: SIM117
         with patch("agno.agent.agent.create_panel") as mock_create_panel:
             # Configure the Live mock to work as a context manager
             mock_live = Mock()
@@ -85,7 +85,7 @@ def test_panel_creation_and_structure():
 
     mock_console = Mock(spec=Console)
 
-    with patch("rich.live.Live") as mock_live_class:
+    with patch("rich.live.Live") as mock_live_class:  # noqa: SIM117
         with patch("agno.agent.agent.create_panel") as mock_create_panel:
             mock_live = Mock()
             mock_live_class.return_value = mock_live
@@ -137,7 +137,7 @@ def test_print_response_content_verification():
     mock_console = Mock(spec=Console)
     expected_response = "The weather is sunny and 75 degrees"
 
-    with patch("rich.live.Live") as mock_live_class:
+    with patch("rich.live.Live") as mock_live_class:  # noqa: SIM117
         with patch("agno.agent.agent.create_panel") as mock_create_panel:
             mock_live = Mock()
             mock_live_class.return_value = mock_live
@@ -190,7 +190,7 @@ def test_markdown_content_type():
     mock_console = Mock(spec=Console)
     markdown_content = "**Bold** and *italic* text"
 
-    with patch("rich.live.Live") as mock_live_class:
+    with patch("rich.live.Live") as mock_live_class:  # noqa: SIM117
         with patch("agno.agent.agent.create_panel") as mock_create_panel:
             mock_live = Mock()
             mock_live_class.return_value = mock_live
@@ -236,7 +236,7 @@ def test_tool_calls_panel_creation():
 
     mock_console = Mock(spec=Console)
 
-    with patch("rich.live.Live") as mock_live_class:
+    with patch("rich.live.Live") as mock_live_class:  # noqa: SIM117
         with patch("agno.agent.agent.create_panel") as mock_create_panel:
             mock_live = Mock()
             mock_live_class.return_value = mock_live
@@ -292,7 +292,7 @@ def test_live_update_calls():
 
     mock_console = Mock(spec=Console)
 
-    with patch("rich.live.Live") as mock_live_class:
+    with patch("rich.live.Live") as mock_live_class:  # noqa: SIM117
         with patch("agno.agent.agent.create_panel"):
             mock_live = Mock()
             mock_live_class.return_value = mock_live
@@ -327,7 +327,7 @@ def test_simple_functionality():
 
     mock_console = Mock(spec=Console)
 
-    with patch("rich.live.Live") as mock_live_class:
+    with patch("rich.live.Live") as mock_live_class:  # noqa: SIM117
         with patch("agno.agent.agent.create_panel") as mock_create_panel:
             mock_live = Mock()
             mock_live_class.return_value = mock_live
@@ -379,10 +379,10 @@ def test_error_handling():
 
         with patch.object(agent, "run") as mock_run:
             # Simulate an exception in the run method
-            mock_run.side_effect = Exception("Test error")
+            mock_run.side_effect = RuntimeError("Test error")
 
             # Check that the exception is propagated (which seems to be the current behavior)
-            with pytest.raises(Exception) as exc_info:
+            with pytest.raises(RuntimeError) as exc_info:
                 agent.print_response(message="Test error handling", console=mock_console, stream=False)
 
             # Verify it's our test exception
@@ -403,7 +403,7 @@ def test_stream_vs_non_stream_behavior():
 
     mock_console = Mock(spec=Console)
 
-    with patch("rich.live.Live") as mock_live_class:
+    with patch("rich.live.Live") as mock_live_class:  # noqa: SIM117
         with patch("agno.agent.agent.create_panel") as mock_create_panel:
             mock_live = Mock()
             mock_live_class.return_value = mock_live
