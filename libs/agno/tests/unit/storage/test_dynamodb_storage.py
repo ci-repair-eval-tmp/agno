@@ -358,7 +358,7 @@ def test_serialization_deserialization(agent_storage):
     from decimal import Decimal
 
     decimal_item = {
-        "int_value": Decimal("42"),
+        "int_value": Decimal(42),
         "float_value": Decimal("3.14"),
         "str_value": "test",
         "bool_value": True,
