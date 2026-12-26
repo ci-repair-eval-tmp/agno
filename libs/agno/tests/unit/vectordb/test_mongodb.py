@@ -1,6 +1,7 @@
 import uuid
+from collections.abc import Generator
 from hashlib import md5
-from typing import Any, Dict, Generator, List
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -10,6 +11,9 @@ from pymongo.database import Database
 
 from agno.document import Document
 from agno.vectordb.mongodb import MongoDb
+
+Dict = dict
+List = list
 
 
 @pytest.fixture
