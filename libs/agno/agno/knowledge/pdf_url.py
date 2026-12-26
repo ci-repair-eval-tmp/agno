@@ -1,4 +1,7 @@
-from typing import Any, AsyncIterator, Dict, Iterator, List, Optional, Union
+from __future__ import annotations
+
+from collections.abc import AsyncIterator, Iterator
+from typing import Any, Optional, Union
 
 from agno.document import Document
 from agno.document.reader.pdf_reader import PDFUrlImageReader, PDFUrlReader
@@ -7,12 +10,12 @@ from agno.utils.log import log_info, logger
 
 
 class PDFUrlKnowledgeBase(AgentKnowledge):
-    urls: Optional[Union[List[str], List[Dict[str, Union[str, Dict[str, Any]]]]]] = None
-    formats: List[str] = [".pdf"]
+    urls: Optional[Union[list[str], list[dict[str, Union[str, dict[str, Any]]]]]] = None
+    formats: list[str] = [".pdf"]
     reader: Union[PDFUrlReader, PDFUrlImageReader] = PDFUrlReader()
 
     @property
-    def document_lists(self) -> Iterator[List[Document]]:
+    def document_lists(self) -> Iterator[list[Document]]:
         """Iterate over PDF URLs and yield lists of documents."""
         if self.urls is None:
             raise ValueError("URLs are not set")
@@ -42,7 +45,7 @@ class PDFUrlKnowledgeBase(AgentKnowledge):
         return True
 
     @property
-    async def async_document_lists(self) -> AsyncIterator[List[Document]]:
+    async def async_document_lists(self) -> AsyncIterator[list[Document]]:
         """Iterate over PDF URLs and yield lists of documents asynchronously."""
         if not self.urls:
             raise ValueError("URLs are not set")
@@ -67,7 +70,7 @@ class PDFUrlKnowledgeBase(AgentKnowledge):
     def load_document(
         self,
         url: str,
-        metadata: Optional[Dict[str, Any]] = None,
+        metadata: Optional[dict[str, Any]] = None,
         recreate: bool = False,
         upsert: bool = False,
         skip_existing: bool = True,
@@ -93,7 +96,7 @@ class PDFUrlKnowledgeBase(AgentKnowledge):
             if not documents:
                 logger.warning(f"No documents were read from URL: {url}")
                 return
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.exception(f"Failed to read documents from URL {url}: {e}")
             return
 
@@ -109,7 +112,7 @@ class PDFUrlKnowledgeBase(AgentKnowledge):
     async def aload_document(
         self,
         url: str,
-        metadata: Optional[Dict[str, Any]] = None,
+        metadata: Optional[dict[str, Any]] = None,
         recreate: bool = False,
         upsert: bool = False,
         skip_existing: bool = True,
@@ -126,7 +129,7 @@ class PDFUrlKnowledgeBase(AgentKnowledge):
             if not documents:
                 logger.warning(f"No documents were read from URL: {url}")
                 return
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.exception(f"Failed to read documents from URL {url}: {e}")
             return
 

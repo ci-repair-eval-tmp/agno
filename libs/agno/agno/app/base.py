@@ -1,6 +1,8 @@
+from __future__ import annotations
+
 from abc import ABC, abstractmethod
 from os import getenv
-from typing import Any, Dict, Optional, Union
+from typing import Any, Union
 from uuid import uuid4
 
 import uvicorn
@@ -17,19 +19,19 @@ from agno.utils.log import log_debug, log_info
 
 
 class BaseAPIApp(ABC):
-    type: Optional[str] = None
+    type: str | None = None
 
     def __init__(
         self,
-        agent: Optional[Agent] = None,
-        team: Optional[Team] = None,
-        settings: Optional[APIAppSettings] = None,
-        api_app: Optional[FastAPI] = None,
-        router: Optional[APIRouter] = None,
+        agent: Agent | None = None,
+        team: Team | None = None,
+        settings: APIAppSettings | None = None,
+        api_app: FastAPI | None = None,
+        router: APIRouter | None = None,
         monitoring: bool = True,
-        app_id: Optional[str] = None,
-        name: Optional[str] = None,
-        description: Optional[str] = None,
+        app_id: str | None = None,
+        name: str | None = None,
+        description: str | None = None,
     ):
         if not agent and not team:
             raise ValueError("Either agent or team must be provided.")
@@ -37,14 +39,14 @@ class BaseAPIApp(ABC):
         if agent and team:
             raise ValueError("Only one of agent or team can be provided.")
 
-        self.agent: Optional[Agent] = agent
-        self.team: Optional[Team] = team
+        self.agent: Agent | None = agent
+        self.team: Team | None = team
         self.settings: APIAppSettings = settings or APIAppSettings()
-        self.api_app: Optional[FastAPI] = api_app
-        self.router: Optional[APIRouter] = router
+        self.api_app: FastAPI | None = api_app
+        self.router: APIRouter | None = router
         self.monitoring = monitoring
-        self.app_id: Optional[str] = app_id
-        self.name: Optional[str] = name
+        self.app_id: str | None = app_id
+        self.name: str | None = name
         self.description = description
         self.set_app_id()
 
@@ -97,7 +99,7 @@ class BaseAPIApp(ABC):
             )
 
         if not self.api_app:
-            raise Exception("API App could not be created.")
+            raise RuntimeError("API App could not be created.")
 
         @self.api_app.exception_handler(HTTPException)
         async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
@@ -109,7 +111,7 @@ class BaseAPIApp(ABC):
         async def general_exception_handler(request: Request, call_next):
             try:
                 return await call_next(request)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 return JSONResponse(
                     status_code=e.status_code if hasattr(e, "status_code") else 500,
                     content={"detail": str(e)},
@@ -121,7 +123,7 @@ class BaseAPIApp(ABC):
             self.router = APIRouter(prefix=prefix)
 
         if not self.router:
-            raise Exception("API Router could not be created.")
+            raise RuntimeError("API Router could not be created.")
 
         if use_async:
             self.router.include_router(self.get_async_router())
@@ -169,11 +171,11 @@ class BaseAPIApp(ABC):
         try:
             log_debug(f"Creating app on Platform: {self.name}, {self.app_id}")
             create_app(app=AppCreate(name=self.name, app_id=self.app_id, config=self.to_dict()))
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_debug(f"Could not create Agent app: {e}")
         log_debug(f"Agent app created: {self.name}, {self.app_id}")
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         payload = {
             "agents": [
                 {

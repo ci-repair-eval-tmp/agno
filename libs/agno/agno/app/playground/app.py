@@ -1,5 +1,7 @@
+from __future__ import annotations
+
 from os import getenv
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Optional, Union
 from urllib.parse import quote
 from uuid import uuid4
 
@@ -27,9 +29,9 @@ from agno.workflow.workflow import Workflow
 class Playground:
     def __init__(
         self,
-        agents: Optional[List[Agent]] = None,
-        teams: Optional[List[Team]] = None,
-        workflows: Optional[List[Workflow]] = None,
+        agents: Optional[list[Agent]] = None,
+        teams: Optional[list[Team]] = None,
+        workflows: Optional[list[Workflow]] = None,
         settings: Optional[PlaygroundSettings] = None,
         api_app: Optional[FastAPI] = None,
         router: Optional[APIRouter] = None,
@@ -41,9 +43,9 @@ class Playground:
         if not agents and not workflows and not teams:
             raise ValueError("Either agents, teams or workflows must be provided.")
 
-        self.agents: Optional[List[Agent]] = agents
-        self.workflows: Optional[List[Workflow]] = workflows
-        self.teams: Optional[List[Team]] = teams
+        self.agents: Optional[list[Agent]] = agents
+        self.workflows: Optional[list[Workflow]] = workflows
+        self.teams: Optional[list[Team]] = teams
 
         self.settings: PlaygroundSettings = settings or PlaygroundSettings()
         self.api_app: Optional[FastAPI] = api_app
@@ -128,7 +130,7 @@ class Playground:
         async def general_exception_handler(request: Request, call_next):
             try:
                 return await call_next(request)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 return JSONResponse(
                     status_code=e.status_code if hasattr(e, "status_code") else 500,
                     content={"detail": str(e)},
@@ -215,11 +217,11 @@ class Playground:
         try:
             log_debug(f"Creating app on Platform: {self.name}, {self.app_id}")
             create_app(app=AppCreate(name=self.name, app_id=self.app_id, config=self.to_dict()))
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_debug(f"Could not create Agent app: {e}")
         log_debug(f"Agent app created: {self.name}, {self.app_id}")
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         payload = {
             "agents": [
                 {**agent.get_agent_config_dict(), "agent_id": agent.agent_id, "team_id": agent.team_id}

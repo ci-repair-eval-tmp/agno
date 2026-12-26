@@ -1,7 +1,14 @@
+from __future__ import annotations
+
+from __future__ import annotations
+
+from __future__ import annotations
+
 import json
+from collections.abc import Generator
 from dataclasses import asdict
 from io import BytesIO
-from typing import Any, Dict, Generator, List, Optional, cast
+from typing import Any, Optional, cast
 from uuid import uuid4
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
@@ -46,15 +53,18 @@ from agno.team.team import Team
 from agno.utils.log import logger
 from agno.workflow.workflow import Workflow
 
+Dict = dict
+List = list
+
 
 def chat_response_streamer(
     agent: Agent,
     message: str,
     session_id: Optional[str] = None,
     user_id: Optional[str] = None,
-    images: Optional[List[Image]] = None,
-    audio: Optional[List[Audio]] = None,
-    videos: Optional[List[Video]] = None,
+    images: Optional[list[Image]] = None,
+    audio: Optional[list[Audio]] = None,
+    videos: Optional[list[Video]] = None,
 ) -> Generator:
     try:
         run_response = agent.run(
@@ -87,10 +97,10 @@ def team_chat_response_streamer(
     message: str,
     session_id: Optional[str] = None,
     user_id: Optional[str] = None,
-    images: Optional[List[Image]] = None,
-    audio: Optional[List[Audio]] = None,
-    videos: Optional[List[Video]] = None,
-    files: Optional[List[FileMedia]] = None,
+    images: Optional[list[Image]] = None,
+    audio: Optional[list[Audio]] = None,
+    videos: Optional[list[Video]] = None,
+    files: Optional[list[FileMedia]] = None,
 ) -> Generator:
     try:
         run_response = team.run(
@@ -120,9 +130,9 @@ def team_chat_response_streamer(
 
 
 def get_sync_playground_router(
-    agents: Optional[List[Agent]] = None,
-    workflows: Optional[List[Workflow]] = None,
-    teams: Optional[List[Team]] = None,
+    agents: Optional[list[Agent]] = None,
+    workflows: Optional[list[Workflow]] = None,
+    teams: Optional[list[Team]] = None,
     active_app_id: Optional[str] = None,
 ) -> APIRouter:
     playground_router = APIRouter(prefix="/playground", tags=["Playground"])
@@ -130,7 +140,7 @@ def get_sync_playground_router(
         raise ValueError("Either agents, teams or workflows must be provided.")
 
     @playground_router.get("/status")
-    def playground_status(app_id: Optional[str] = None):
+    def playground_status(app_id: str | None = None):
         if app_id is None:
             return {"playground": "available"}
         else:
@@ -141,7 +151,7 @@ def get_sync_playground_router(
 
     @playground_router.get("/agents", response_model=List[AgentGetResponse])
     def get_agents():
-        agent_list: List[AgentGetResponse] = []
+        agent_list: list[AgentGetResponse] = []
         if agents is None:
             return agent_list
 
@@ -168,7 +178,7 @@ def get_sync_playground_router(
                 provider = ""
 
             if agent.memory:
-                memory_dict: Optional[Dict[str, Any]] = {}
+                memory_dict: Optional[dict[str, Any]] = {}
                 if isinstance(agent.memory, AgentMemory) and agent.memory.db:
                     memory_dict = {"name": agent.memory.db.__class__.__name__}
                 elif isinstance(agent.memory, Memory) and agent.memory.db:
@@ -222,7 +232,7 @@ def get_sync_playground_router(
         monitor: bool = Form(False),
         session_id: Optional[str] = Form(None),
         user_id: Optional[str] = Form(None),
-        files: Optional[List[UploadFile]] = File(None),
+        files: Optional[list[UploadFile]] = File(None),
     ):
         logger.debug(f"AgentRunRequest: {message} {agent_id} {stream} {monitor} {session_id} {user_id} {files}")
         agent = get_agent_by_id(agent_id, agents)
@@ -240,9 +250,9 @@ def get_sync_playground_router(
         else:
             agent.monitoring = False
 
-        base64_images: List[Image] = []
-        base64_audios: List[Audio] = []
-        base64_videos: List[Video] = []
+        base64_images: list[Image] = []
+        base64_audios: list[Audio] = []
+        base64_videos: list[Video] = []
 
         if files:
             for file in files:
@@ -250,14 +260,14 @@ def get_sync_playground_router(
                     try:
                         base64_image = process_image(file)
                         base64_images.append(base64_image)
-                    except Exception as e:
+                    except (ValueError, OSError) as e:
                         logger.error(f"Error processing image {file.filename}: {e}")
                         continue
                 elif file.content_type in ["audio/wav", "audio/mp3", "audio/mpeg"]:
                     try:
                         base64_audio = process_audio(file)
                         base64_audios.append(base64_audio)
-                    except Exception as e:
+                    except (ValueError, TypeError, OSError) as e:
                         logger.error(f"Error processing audio {file.filename}: {e}")
                         continue
                 elif file.content_type in [
@@ -276,7 +286,7 @@ def get_sync_playground_router(
                     try:
                         base64_video = process_video(file)
                         base64_videos.append(base64_video)
-                    except Exception as e:
+                    except (ValueError, OSError) as e:
                         logger.error(f"Error processing video {file.filename}: {e}")
                         continue
                 else:
@@ -370,8 +380,8 @@ def get_sync_playground_router(
         if agent.storage is None:
             return JSONResponse(status_code=404, content="Agent does not have storage enabled.")
 
-        agent_sessions: List[AgentSessionsResponse] = []
-        all_agent_sessions: List[AgentSession] = agent.storage.get_all_sessions(user_id=user_id, entity_id=agent_id)  # type: ignore
+        agent_sessions: list[AgentSessionsResponse] = []
+        all_agent_sessions: list[AgentSession] = agent.storage.get_all_sessions(user_id=user_id, entity_id=agent_id)  # type: ignore
         for session in all_agent_sessions:
             title = get_session_title(session)
             agent_sessions.append(
@@ -385,7 +395,7 @@ def get_sync_playground_router(
         return agent_sessions
 
     @playground_router.get("/agents/{agent_id}/sessions/{session_id}")
-    def get_agent_session(agent_id: str, session_id: str, user_id: Optional[str] = Query(None, min_length=1)):
+    def get_agent_session(agent_id: str, session_id: str, user_id: str | None = Query(None, min_length=1)):
         logger.debug(f"AgentSessionsRequest: {agent_id} {user_id} {session_id}")
         agent = get_agent_by_id(agent_id, agents)
         if agent is None:
@@ -394,7 +404,7 @@ def get_sync_playground_router(
         if agent.storage is None:
             return JSONResponse(status_code=404, content="Agent does not have storage enabled.")
 
-        agent_session: Optional[AgentSession] = agent.storage.read(session_id)  # type: ignore
+        agent_session: AgentSession | None = agent.storage.read(session_id)  # type: ignore
         if agent_session is None:
             return JSONResponse(status_code=404, content="Session not found.")
 
@@ -431,7 +441,7 @@ def get_sync_playground_router(
         if agent.storage is None:
             return JSONResponse(status_code=404, content="Agent does not have storage enabled.")
 
-        all_agent_sessions: List[AgentSession] = agent.storage.get_all_sessions(user_id=body.user_id)  # type: ignore
+        all_agent_sessions: list[AgentSession] = agent.storage.get_all_sessions(user_id=body.user_id)  # type: ignore
         for session in all_agent_sessions:
             if session.session_id == session_id:
                 agent.rename_session(body.name, session_id=session_id)
@@ -448,7 +458,7 @@ def get_sync_playground_router(
         if agent.storage is None:
             return JSONResponse(status_code=404, content="Agent does not have storage enabled.")
 
-        all_agent_sessions: List[AgentSession] = agent.storage.get_all_sessions(user_id=user_id, entity_id=agent_id)  # type: ignore
+        all_agent_sessions: list[AgentSession] = agent.storage.get_all_sessions(user_id=user_id, entity_id=agent_id)  # type: ignore
         for session in all_agent_sessions:
             if session.session_id == session_id:
                 agent.delete_session(session_id)
@@ -525,12 +535,12 @@ def get_sync_playground_router(
                     (json.dumps(asdict(result)) for result in new_workflow_instance.run(**body.input)),
                     media_type="text/event-stream",
                 )
-        except Exception as e:
+        except (ValueError, TypeError, RuntimeError) as e:
             # Handle unexpected runtime errors
             raise HTTPException(status_code=500, detail=f"Error running workflow: {str(e)}")
 
     @playground_router.get("/workflows/{workflow_id}/sessions")
-    def get_all_workflow_sessions(workflow_id: str, user_id: Optional[str] = Query(None, min_length=1)):
+    def get_all_workflow_sessions(workflow_id: str, user_id: str | None = Query(None, min_length=1)):
         # Retrieve the workflow by ID
         workflow = get_workflow_by_id(workflow_id, workflows)
         if not workflow:
@@ -542,14 +552,14 @@ def get_sync_playground_router(
 
         # Retrieve all sessions for the given workflow and user
         try:
-            all_workflow_sessions: List[WorkflowSession] = workflow.storage.get_all_sessions(
+            all_workflow_sessions: list[WorkflowSession] = workflow.storage.get_all_sessions(
                 user_id=user_id, entity_id=workflow_id
             )  # type: ignore
         except Exception as e:
             return JSONResponse(status_code=500, content=f"Error retrieving sessions: {str(e)}")
 
         # Return the sessions
-        workflow_sessions: List[WorkflowSessionResponse] = []
+        workflow_sessions: list[WorkflowSessionResponse] = []
         for session in all_workflow_sessions:
             title = get_session_title_from_workflow_session(session)
             workflow_sessions.append(
@@ -563,7 +573,7 @@ def get_sync_playground_router(
         return workflow_sessions
 
     @playground_router.get("/workflows/{workflow_id}/sessions/{session_id}", response_model=WorkflowSession)
-    def get_workflow_session(workflow_id: str, session_id: str, user_id: Optional[str] = Query(None, min_length=1)):
+    def get_workflow_session(workflow_id: str, session_id: str, user_id: str | None = Query(None, min_length=1)):
         # Retrieve the workflow by ID
         workflow = get_workflow_by_id(workflow_id, workflows)
         if not workflow:
@@ -575,7 +585,7 @@ def get_sync_playground_router(
 
         # Retrieve the specific session
         try:
-            workflow_session: Optional[WorkflowSession] = workflow.storage.read(session_id, user_id)  # type: ignore
+            workflow_session: WorkflowSession | None = workflow.storage.read(session_id, user_id)  # type: ignore
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Error retrieving session: {str(e)}")
 
@@ -631,7 +641,7 @@ def get_sync_playground_router(
         monitor: bool = Form(True),
         session_id: Optional[str] = Form(None),
         user_id: Optional[str] = Form(None),
-        files: Optional[List[UploadFile]] = File(None),
+        files: Optional[list[UploadFile]] = File(None),
     ):
         logger.debug(f"Creating team run: {message} {session_id} {monitor} {user_id} {team_id} {files}")
         team = get_team_by_id(team_id, teams)
@@ -649,10 +659,10 @@ def get_sync_playground_router(
         else:
             team.monitoring = False
 
-        base64_images: List[Image] = []
-        base64_audios: List[Audio] = []
-        base64_videos: List[Video] = []
-        document_files: List[FileMedia] = []
+        base64_images: list[Image] = []
+        base64_audios: list[Audio] = []
+        base64_videos: list[Video] = []
+        document_files: list[FileMedia] = []
 
         if files:
             for file in files:
@@ -660,7 +670,7 @@ def get_sync_playground_router(
                     try:
                         base64_image = process_image(file)
                         base64_images.append(base64_image)
-                    except Exception as e:
+                    except (ValueError, OSError) as e:
                         logger.error(f"Error processing image {file.filename}: {e}")
                         continue
                 elif file.content_type in ["audio/wav", "audio/mp3", "audio/mpeg"]:
@@ -686,7 +696,7 @@ def get_sync_playground_router(
                     try:
                         base64_video = process_video(file)
                         base64_videos.append(base64_video)
-                    except Exception as e:
+                    except (ValueError, OSError) as e:
                         logger.error(f"Error processing video {file.filename}: {e}")
                         continue
                 elif file.content_type in [
@@ -729,7 +739,7 @@ def get_sync_playground_router(
             )
             return run_response.to_dict()
 
-    @playground_router.get("/teams/{team_id}/sessions", response_model=List[TeamSessionResponse])
+    @playground_router.get("/teams/{team_id}/sessions", response_model=list[TeamSessionResponse])
     def get_all_team_sessions(team_id: str, user_id: Optional[str] = Query(None, min_length=1)):
         team = get_team_by_id(team_id, teams)
         if team is None:
@@ -739,11 +749,11 @@ def get_sync_playground_router(
             raise HTTPException(status_code=404, detail="Team does not have storage enabled")
 
         try:
-            all_team_sessions: List[TeamSession] = team.storage.get_all_sessions(user_id=user_id, entity_id=team_id)  # type: ignore
+            all_team_sessions: list[TeamSession] = team.storage.get_all_sessions(user_id=user_id, entity_id=team_id)  # type: ignore
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Error retrieving sessions: {str(e)}")
 
-        team_sessions: List[TeamSessionResponse] = []
+        team_sessions: list[TeamSessionResponse] = []
         for session in all_team_sessions:
             title = get_session_title_from_team_session(session)
             team_sessions.append(
@@ -757,7 +767,7 @@ def get_sync_playground_router(
         return team_sessions
 
     @playground_router.get("/teams/{team_id}/sessions/{session_id}")
-    def get_team_session(team_id: str, session_id: str, user_id: Optional[str] = Query(None, min_length=1)):
+    def get_team_session(team_id: str, session_id: str, user_id: str | None = Query(None, min_length=1)):
         team = get_team_by_id(team_id, teams)
         if team is None:
             raise HTTPException(status_code=404, detail="Team not found")
@@ -767,7 +777,7 @@ def get_sync_playground_router(
 
         try:
             team_session: Optional[TeamSession] = team.storage.read(session_id, user_id)  # type: ignore
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             raise HTTPException(status_code=500, detail=f"Error retrieving session: {str(e)}")
 
         if not team_session:
@@ -805,7 +815,7 @@ def get_sync_playground_router(
         if team.storage is None:
             raise HTTPException(status_code=404, detail="Team does not have storage enabled")
 
-        all_team_sessions: List[TeamSession] = team.storage.get_all_sessions(user_id=body.user_id, entity_id=team_id)  # type: ignore
+        all_team_sessions: list[TeamSession] = team.storage.get_all_sessions(user_id=body.user_id, entity_id=team_id)  # type: ignore
         for session in all_team_sessions:
             if session.session_id == session_id:
                 team.rename_session(body.name, session_id=session_id)
@@ -822,7 +832,7 @@ def get_sync_playground_router(
         if team.storage is None:
             raise HTTPException(status_code=404, detail="Team does not have storage enabled")
 
-        all_team_sessions: List[TeamSession] = team.storage.get_all_sessions(user_id=user_id, entity_id=team_id)  # type: ignore
+        all_team_sessions: list[TeamSession] = team.storage.get_all_sessions(user_id=user_id, entity_id=team_id)  # type: ignore
         for session in all_team_sessions:
             if session.session_id == session_id:
                 team.delete_session(session_id)

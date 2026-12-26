@@ -156,7 +156,7 @@ def test_tool_call_custom_tool_no_parameters():
 
 
 def test_tool_call_custom_tool_optional_parameters():
-    def get_the_weather(city: Optional[str] = None):
+    def get_the_weather(city: "Optional[str]" = None):
         """
         Get the weather in a city
 

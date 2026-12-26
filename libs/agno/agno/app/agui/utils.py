@@ -2,9 +2,9 @@
 
 import uuid
 from collections import deque
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
-from typing import AsyncIterator, Deque, List, Optional, Set, Tuple, Union
+from typing import Optional, Union
 
 from ag_ui.core import (
     BaseEvent,
@@ -29,10 +29,10 @@ from agno.run.team import TeamRunResponse
 class EventBuffer:
     """Buffer to manage event ordering constraints, relevant when mapping Agno responses to AG-UI events."""
 
-    buffer: Deque[BaseEvent]
+    buffer: deque[BaseEvent]
     blocking_tool_call_id: Optional[str]  # The tool call that's currently blocking the buffer
-    active_tool_call_ids: Set[str]  # All currently active tool calls
-    ended_tool_call_ids: Set[str]  # All tool calls that have ended
+    active_tool_call_ids: set[str]  # All currently active tool calls
+    ended_tool_call_ids: set[str]  # All tool calls that have ended
 
     def __init__(self):
         self.buffer = deque()
@@ -63,7 +63,7 @@ class EventBuffer:
         return False
 
 
-def get_last_user_message(messages: Optional[List[AGUIMessage]]) -> str:
+def get_last_user_message(messages: Optional[list[AGUIMessage]]) -> str:
     if not messages:
         return ""
     for msg in reversed(messages):
@@ -104,7 +104,7 @@ def extract_response_chunk_content(response: RunResponse) -> str:
 
 def _create_events_from_chunk(
     chunk: Union[RunResponse, TeamRunResponse], message_id: str, message_started: bool, event_buffer: EventBuffer
-) -> Tuple[List[BaseEvent], bool]:
+) -> tuple[list[BaseEvent], bool]:
     """
     Process a single chunk and return events to emit + updated message_started state.
     Returns: (events_to_emit, new_message_started_state)
@@ -141,23 +141,22 @@ def _create_events_from_chunk(
             events_to_emit.append(content_event)
 
     # Handle starting a new tool call
-    elif chunk.event == RunEvent.tool_call_started:
-        if chunk.tools is not None and len(chunk.tools) != 0:
-            tool_call = chunk.tools[0]
-            start_event = ToolCallStartEvent(
-                type=EventType.TOOL_CALL_START,
-                tool_call_id=tool_call.tool_call_id,  # type: ignore
-                tool_call_name=tool_call.tool_name,  # type: ignore
-                parent_message_id=message_id,
-            )
-            events_to_emit.append(start_event)
+    elif chunk.event == RunEvent.tool_call_started and chunk.tools is not None and len(chunk.tools) != 0:
+        tool_call = chunk.tools[0]
+        start_event = ToolCallStartEvent(
+            type=EventType.TOOL_CALL_START,
+            tool_call_id=tool_call.tool_call_id,  # type: ignore
+            tool_call_name=tool_call.tool_name,  # type: ignore
+            parent_message_id=message_id,
+        )
+        events_to_emit.append(start_event)
 
-            args_event = ToolCallArgsEvent(
-                type=EventType.TOOL_CALL_ARGS,
-                tool_call_id=tool_call.tool_call_id,  # type: ignore
-                delta=str(tool_call.tool_args),
-            )
-            events_to_emit.append(args_event)
+        args_event = ToolCallArgsEvent(
+            type=EventType.TOOL_CALL_ARGS,
+            tool_call_id=tool_call.tool_call_id,  # type: ignore
+            delta=str(tool_call.tool_args),
+        )
+        events_to_emit.append(args_event)
 
     # Handle tool call completion
     elif chunk.event == RunEvent.tool_call_completed:
@@ -183,7 +182,7 @@ def _create_events_from_chunk(
 
 def _create_completion_events(
     event_buffer: EventBuffer, message_started: bool, message_id: str, thread_id: str, run_id: str
-) -> List[BaseEvent]:
+) -> list[BaseEvent]:
     """Create events for run completion."""
     events_to_emit = []
 
@@ -207,7 +206,7 @@ def _create_completion_events(
     return events_to_emit
 
 
-def _emit_event_logic(event: BaseEvent, event_buffer: EventBuffer) -> List[BaseEvent]:
+def _emit_event_logic(event: BaseEvent, event_buffer: EventBuffer) -> list[BaseEvent]:
     """Process an event through the buffer and return events to actually emit."""
     events_to_emit = []
 
@@ -271,8 +270,7 @@ def stream_agno_response_as_agui_events(
             completion_events = _create_completion_events(event_buffer, message_started, message_id, thread_id, run_id)
             for event in completion_events:
                 events_to_emit = _emit_event_logic(event_buffer=event_buffer, event=event)
-                for emit_event in events_to_emit:
-                    yield emit_event
+                yield from events_to_emit
         else:
             # Process regular chunk
             events_from_chunk, message_started = _create_events_from_chunk(
@@ -281,8 +279,7 @@ def stream_agno_response_as_agui_events(
 
             for event in events_from_chunk:
                 events_to_emit = _emit_event_logic(event_buffer=event_buffer, event=event)
-                for emit_event in events_to_emit:
-                    yield emit_event
+                yield from events_to_emit
 
 
 # Async version - thin wrapper

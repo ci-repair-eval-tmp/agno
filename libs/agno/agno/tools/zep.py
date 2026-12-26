@@ -1,7 +1,9 @@
+from __future__ import annotations
+
 import uuid
 from os import getenv
 from textwrap import dedent
-from typing import Any, List, Optional
+from typing import Any
 
 from agno.tools import Toolkit
 from agno.utils.log import log_debug, log_error, log_warning
@@ -36,14 +38,14 @@ DEFAULT_INSTRUCTIONS = dedent(
 class ZepTools(Toolkit):
     def __init__(
         self,
-        session_id: Optional[str] = None,
-        user_id: Optional[str] = None,
-        api_key: Optional[str] = None,
+        session_id: str | None = None,
+        user_id: str | None = None,
+        api_key: str | None = None,
         ignore_assistant_messages: bool = False,
         add_zep_message: bool = True,
         get_zep_memory: bool = True,
         search_zep_memory: bool = True,
-        instructions: Optional[str] = None,
+        instructions: str | None = None,
         add_instructions: bool = False,
         **kwargs,
     ):
@@ -58,19 +60,19 @@ class ZepTools(Toolkit):
         else:
             self.instructions = instructions
 
-        self.zep_client: Optional[Zep] = None
+        self.zep_client: Zep | None = None
         self._initialized = False
 
         self.session_id_provided = session_id
         self.user_id_provided = user_id
         self.ignore_assistant_messages = ignore_assistant_messages
 
-        self.session_id: Optional[str] = None
-        self.user_id: Optional[str] = None
+        self.session_id: str | None = None
+        self.user_id: str | None = None
 
         self.initialize()
 
-        tools: List[Any] = []
+        tools: list[Any] = []
         if add_zep_message:
             tools.append(self.add_zep_message)
         if get_zep_memory:
@@ -120,13 +122,13 @@ class ZepTools(Toolkit):
             try:
                 self.zep_client.memory.add_session(session_id=self.session_id, user_id=self.user_id)
                 log_debug(f"Created session {self.session_id} for user {self.user_id}")
-            except Exception as e:
+            except (BadRequestError, NotFoundError) as e:
                 log_debug(f"Session may already exist: {e}")
 
             self._initialized = True
             return True
 
-        except Exception as e:
+        except (BadRequestError, NotFoundError) as e:
             log_error(f"Failed to initialize ZepTools: {e}")
             self.zep_client = None
             self._initialized = False
@@ -162,7 +164,7 @@ class ZepTools(Toolkit):
                 ignore_roles=ignore_roles_list,
             )
             return f"Message from '{role}' added successfully to session {self.session_id}."
-        except Exception as e:
+        except (BadRequestError, NotFoundError) as e:
             error_msg = f"Failed to add message to Zep session {self.session_id}: {e}"
             log_error(error_msg)
             return f"Error adding message: {e}"
@@ -201,7 +203,7 @@ class ZepTools(Toolkit):
                 log_warning(warning_msg)
                 return warning_msg
 
-        except Exception as e:
+        except (BadRequestError, NotFoundError) as e:
             log_error(f"Failed to get Zep memory for session {self.session_id}: {e}")
             return f"Error getting memory for session {self.session_id}"
 
@@ -237,7 +239,7 @@ class ZepTools(Toolkit):
             else:
                 return f"No {search_scope} found for query: {query}"
 
-        except Exception as e:
+        except (BadRequestError, NotFoundError) as e:
             log_error(f"Failed to search Zep graph for user {self.user_id}: {e}")
             return f"Error searching graph: {e}"
 
@@ -245,14 +247,14 @@ class ZepTools(Toolkit):
 class ZepAsyncTools(Toolkit):
     def __init__(
         self,
-        session_id: Optional[str] = None,
-        user_id: Optional[str] = None,
-        api_key: Optional[str] = None,
+        session_id: str | None = None,
+        user_id: str | None = None,
+        api_key: str | None = None,
         ignore_assistant_messages: bool = False,
         add_zep_message: bool = True,
         get_zep_memory: bool = True,
         search_zep_memory: bool = True,
-        instructions: Optional[str] = None,
+        instructions: str | None = None,
         add_instructions: bool = False,
         **kwargs,
     ):
@@ -267,15 +269,15 @@ class ZepAsyncTools(Toolkit):
         else:
             self.instructions = instructions
 
-        self.zep_client: Optional[AsyncZep] = None
+        self.zep_client: AsyncZep | None = None
         self._initialized = False
 
         self.session_id_provided = session_id
         self.user_id_provided = user_id
         self.ignore_assistant_messages = ignore_assistant_messages
 
-        self.session_id: Optional[str] = None
-        self.user_id: Optional[str] = None
+        self.session_id: str | None = None
+        self.user_id: str | None = None
 
         self._initialized = False
 
@@ -330,13 +332,13 @@ class ZepAsyncTools(Toolkit):
             try:
                 await self.zep_client.memory.add_session(session_id=self.session_id, user_id=self.user_id)  # type: ignore
                 log_debug(f"Created session {self.session_id} for user {self.user_id}")
-            except Exception as e:
+            except (BadRequestError, NotFoundError) as e:
                 log_debug(f"Session may already exist: {e}")
 
             self._initialized = True
             return True
 
-        except Exception as e:
+        except (BadRequestError, NotFoundError) as e:
             log_error(f"Failed to initialize ZepTools: {e}")
             self.zep_client = None
             self._initialized = False
@@ -375,7 +377,7 @@ class ZepAsyncTools(Toolkit):
                 ignore_roles=ignore_roles_list,
             )
             return f"Message from '{role}' added successfully to session {self.session_id}."
-        except Exception as e:
+        except (BadRequestError, NotFoundError) as e:
             error_msg = f"Failed to add message to Zep session {self.session_id}: {e}"
             log_error(error_msg)
             return f"Error adding message: {e}"
@@ -404,19 +406,18 @@ class ZepAsyncTools(Toolkit):
             elif memory_type == "messages":
                 # Ensure messages string representation is returned
                 return str(memory_data.messages) if memory_data.messages else "No messages available."
-            elif memory_type == "relevant_facts":
+            elif memory_type == "relevant_facts" and memory_data.relevant_facts:
                 # Return relevant facts from memory
-                if memory_data.relevant_facts:
-                    facts_str = "\n".join([f"- {fact.fact}" for fact in memory_data.relevant_facts])
-                    return f"Relevant facts:\n{facts_str}"
-                else:
-                    return "No relevant facts available."
+                facts_str = "\n".join([f"- {fact.fact}" for fact in memory_data.relevant_facts])
+                return f"Relevant facts:\n{facts_str}"
+            elif memory_type == "relevant_facts":
+                return "No relevant facts available."
             else:
                 warning_msg = f"Unsupported memory_type requested: {memory_type}. Returning context."
                 log_warning(warning_msg)
                 return memory_data.context or "No context available."
 
-        except Exception as e:
+        except (BadRequestError, NotFoundError) as e:
             error_msg = f"Failed to get Zep memory for session {self.session_id}: {e}"
             log_error(error_msg)
             return f"Error getting memory: {e}"
@@ -457,6 +458,6 @@ class ZepAsyncTools(Toolkit):
             else:
                 return f"No {scope} found for query: {query}"
 
-        except Exception as e:
+        except (BadRequestError, NotFoundError) as e:
             log_error(f"Failed to search Zep graph for user {self.user_id}: {e}")
             return f"Error searching graph: {e}"

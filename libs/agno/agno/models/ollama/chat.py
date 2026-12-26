@@ -1,6 +1,9 @@
+from __future__ import annotations
+
 import json
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
-from typing import Any, Dict, Iterator, List, Mapping, Optional, Type, Union
+from typing import Any, Optional, Union
 
 from pydantic import BaseModel
 
@@ -36,18 +39,18 @@ class Ollama(Model):
     format: Optional[Any] = None
     options: Optional[Any] = None
     keep_alive: Optional[Union[float, str]] = None
-    request_params: Optional[Dict[str, Any]] = None
+    request_params: Optional[dict[str, Any]] = None
 
     # Client parameters
     host: Optional[str] = None
     timeout: Optional[Any] = None
-    client_params: Optional[Dict[str, Any]] = None
+    client_params: Optional[dict[str, Any]] = None
 
     # Ollama clients
     client: Optional[OllamaClient] = None
     async_client: Optional[AsyncOllamaClient] = None
 
-    def _get_client_params(self) -> Dict[str, Any]:
+    def _get_client_params(self) -> dict[str, Any]:
         base_params = {
             "host": self.host,
             "timeout": self.timeout,
@@ -86,13 +89,13 @@ class Ollama(Model):
 
     def get_request_kwargs(
         self,
-        tools: Optional[List[Dict[str, Any]]] = None,
-    ) -> Dict[str, Any]:
+        tools: Optional[list[dict[str, Any]]] = None,
+    ) -> dict[str, Any]:
         """
         Returns keyword arguments for API requests.
 
         Returns:
-            Dict[str, Any]: The API kwargs for the model.
+            dict[str, Any]: The API kwargs for the model.
         """
         base_params = {
             "format": self.format,
@@ -111,12 +114,12 @@ class Ollama(Model):
             request_params.update(self.request_params)
         return request_params
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """
         Convert the model to a dictionary.
 
         Returns:
-            Dict[str, Any]: A dictionary representation of the model.
+            dict[str, Any]: A dictionary representation of the model.
         """
         model_dict = super().to_dict()
         model_dict.update(
@@ -130,7 +133,7 @@ class Ollama(Model):
         cleaned_dict = {k: v for k, v in model_dict.items() if v is not None}
         return cleaned_dict
 
-    def _format_message(self, message: Message) -> Dict[str, Any]:
+    def _format_message(self, message: Message) -> dict[str, Any]:
         """
         Format a message into the format expected by Ollama.
 
@@ -138,9 +141,9 @@ class Ollama(Model):
             message (Message): The message to format.
 
         Returns:
-            Dict[str, Any]: The formatted message.
+            dict[str, Any]: The formatted message.
         """
-        _message: Dict[str, Any] = {
+        _message: dict[str, Any] = {
             "role": message.role,
             "content": message.content,
         }
@@ -170,9 +173,9 @@ class Ollama(Model):
 
     def _prepare_request_kwargs_for_invoke(
         self,
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
-        tools: Optional[List[Dict[str, Any]]] = None,
-    ) -> Dict[str, Any]:
+        response_format: Optional[Union[dict, type[BaseModel]]] = None,
+        tools: Optional[list[dict[str, Any]]] = None,
+    ) -> dict[str, Any]:
         request_kwargs = self.get_request_kwargs(tools=tools)
         if response_format is not None and isinstance(response_format, type) and issubclass(response_format, BaseModel):
             log_debug("Using structured outputs")
@@ -183,10 +186,10 @@ class Ollama(Model):
 
     def invoke(
         self,
-        messages: List[Message],
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
-        tools: Optional[List[Dict[str, Any]]] = None,
-        tool_choice: Optional[Union[str, Dict[str, Any]]] = None,
+        messages: list[Message],
+        response_format: Optional[Union[dict, type[BaseModel]]] = None,
+        tools: Optional[list[dict[str, Any]]] = None,
+        tool_choice: Optional[Union[str, dict[str, Any]]] = None,
     ) -> Mapping[str, Any]:
         """
         Send a chat request to the Ollama API.
@@ -201,10 +204,10 @@ class Ollama(Model):
 
     async def ainvoke(
         self,
-        messages: List[Message],
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
-        tools: Optional[List[Dict[str, Any]]] = None,
-        tool_choice: Optional[Union[str, Dict[str, Any]]] = None,
+        messages: list[Message],
+        response_format: Optional[Union[dict, type[BaseModel]]] = None,
+        tools: Optional[list[dict[str, Any]]] = None,
+        tool_choice: Optional[Union[str, dict[str, Any]]] = None,
     ) -> Mapping[str, Any]:
         """
         Sends an asynchronous chat request to the Ollama API.
@@ -219,10 +222,10 @@ class Ollama(Model):
 
     def invoke_stream(
         self,
-        messages: List[Message],
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
-        tools: Optional[List[Dict[str, Any]]] = None,
-        tool_choice: Optional[Union[str, Dict[str, Any]]] = None,
+        messages: list[Message],
+        response_format: Optional[Union[dict, type[BaseModel]]] = None,
+        tools: Optional[list[dict[str, Any]]] = None,
+        tool_choice: Optional[Union[str, dict[str, Any]]] = None,
     ) -> Iterator[Mapping[str, Any]]:
         """
         Sends a streaming chat request to the Ollama API.
@@ -236,10 +239,10 @@ class Ollama(Model):
 
     async def ainvoke_stream(
         self,
-        messages: List[Message],
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
-        tools: Optional[List[Dict[str, Any]]] = None,
-        tool_choice: Optional[Union[str, Dict[str, Any]]] = None,
+        messages: list[Message],
+        response_format: Optional[Union[dict, type[BaseModel]]] = None,
+        tools: Optional[list[dict[str, Any]]] = None,
+        tool_choice: Optional[Union[str, dict[str, Any]]] = None,
     ) -> Any:
         """
         Sends an asynchronous streaming chat completion request to the Ollama API.
@@ -256,7 +259,7 @@ class Ollama(Model):
     def parse_provider_response(
         self,
         response: ChatResponse,
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
+        response_format: dict | type[BaseModel] | None = None,
     ) -> ModelResponse:
         """
         Parse the provider response.
@@ -325,6 +328,8 @@ class Ollama(Model):
 
             tool_calls = response_message.get("tool_calls")
             if tool_calls is not None:
+                if model_response.tool_calls is None:
+                    model_response.tool_calls = []
                 for tool_call in tool_calls:
                     tc = tool_call.get("function")
                     tool_name = tc.get("name")
