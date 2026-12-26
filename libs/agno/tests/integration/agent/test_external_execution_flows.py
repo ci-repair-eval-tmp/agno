@@ -64,8 +64,8 @@ def test_tool_call_requires_external_execution_stream():
     assert found_external_execution, "No tools were found to require external execution"
 
     found_external_execution = False
-    for response in agent.continue_run(run_id=response.run_id, updated_tools=response.tools, stream=True):
-        if response.is_paused:
+    for update in agent.continue_run(run_id=response.run_id, updated_tools=response.tools, stream=True):
+        if update.is_paused:
             found_external_execution = True
     assert found_external_execution is False, "Some tools still require external execution"
 
@@ -153,8 +153,8 @@ async def test_tool_call_requires_external_execution_stream_async():
     assert found_external_execution, "No tools were found to require external execution"
 
     found_external_execution = False
-    async for response in await agent.acontinue_run(run_id=response.run_id, updated_tools=response.tools, stream=True):
-        if response.is_paused:
+    async for update in await agent.acontinue_run(run_id=response.run_id, updated_tools=response.tools, stream=True):
+        if update.is_paused:
             found_external_execution = True
     assert found_external_execution is False, "Some tools still require external execution"
 

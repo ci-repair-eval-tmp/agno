@@ -1,4 +1,3 @@
-from typing import List
 from unittest.mock import Mock, patch
 
 import pytest
@@ -62,7 +61,7 @@ def milvus_db(mock_milvus_client, mock_embedder):
 
 
 @pytest.fixture
-def sample_documents() -> List[Document]:
+def sample_documents() -> list[Document]:
     """Fixture to create sample documents"""
     return [
         Document(
@@ -91,7 +90,7 @@ def test_create_collection(milvus_db, mock_milvus_client):
         mock_milvus_client.create_collection.assert_called_once()
 
         # Verify parameters
-        args, kwargs = mock_milvus_client.create_collection.call_args
+        _, kwargs = mock_milvus_client.create_collection.call_args
         assert kwargs["collection_name"] == "test_collection"
         assert kwargs["dimension"] == milvus_db.dimensions
 
@@ -124,7 +123,7 @@ def test_insert_documents(milvus_db, sample_documents, mock_milvus_client):
         assert mock_milvus_client.insert.call_count == 3
 
         # Check the first call's parameters
-        args, kwargs = mock_milvus_client.insert.call_args_list[0]
+        _, kwargs = mock_milvus_client.insert.call_args_list[0]
         assert kwargs["collection_name"] == "test_collection"
         assert "vector" in kwargs["data"]
         assert "name" in kwargs["data"]
@@ -173,7 +172,7 @@ def test_upsert_documents(milvus_db, sample_documents, mock_milvus_client):
         assert mock_milvus_client.upsert.call_count == 3
 
         # Check the first call's parameters
-        args, kwargs = mock_milvus_client.upsert.call_args_list[0]
+        _, kwargs = mock_milvus_client.upsert.call_args_list[0]
         assert kwargs["collection_name"] == "test_collection"
         assert "vector" in kwargs["data"]
         assert "name" in kwargs["data"]
@@ -222,7 +221,7 @@ def test_search(milvus_db, mock_milvus_client):
 
         # Verify search was called with correct parameters
         mock_milvus_client.search.assert_called_once()
-        args, kwargs = mock_milvus_client.search.call_args
+        _, kwargs = mock_milvus_client.search.call_args
         assert kwargs["collection_name"] == "test_collection"
         assert kwargs["data"] == [[0.1] * 768]
         assert kwargs["limit"] == 2
@@ -239,34 +238,40 @@ def test_get_count(milvus_db, mock_milvus_client):
 def test_distance_setting(mock_embedder, mock_milvus_client):
     """Test that distance settings are properly applied"""
     # Test with cosine distance (default)
-    with patch("pymilvus.MilvusClient", return_value=mock_milvus_client):
+    with (
+        patch("pymilvus.MilvusClient", return_value=mock_milvus_client),
+        patch.object(Milvus, "exists", return_value=False),
+    ):
         db1 = Milvus(embedder=mock_embedder, collection="test_collection")
         # Direct assignment to avoid real client creation
         db1._client = mock_milvus_client
-        with patch.object(db1, "exists", return_value=False):
-            db1.create()
-            args, kwargs = mock_milvus_client.create_collection.call_args
-            assert kwargs["metric_type"] == "COSINE"
+        db1.create()
+        _, kwargs = mock_milvus_client.create_collection.call_args
+        assert kwargs["metric_type"] == "COSINE"
 
     # Test with L2 distance
-    with patch("pymilvus.MilvusClient", return_value=mock_milvus_client):
+    with (
+        patch("pymilvus.MilvusClient", return_value=mock_milvus_client),
+        patch.object(Milvus, "exists", return_value=False),
+    ):
         db2 = Milvus(embedder=mock_embedder, collection="test_collection", distance=Distance.l2)
         # Direct assignment to avoid real client creation
         db2._client = mock_milvus_client
-        with patch.object(db2, "exists", return_value=False):
-            db2.create()
-            args, kwargs = mock_milvus_client.create_collection.call_args
-            assert kwargs["metric_type"] == "L2"
+        db2.create()
+        _, kwargs = mock_milvus_client.create_collection.call_args
+        assert kwargs["metric_type"] == "L2"
 
     # Test with inner product distance
-    with patch("pymilvus.MilvusClient", return_value=mock_milvus_client):
+    with (
+        patch("pymilvus.MilvusClient", return_value=mock_milvus_client),
+        patch.object(Milvus, "exists", return_value=False),
+    ):
         db3 = Milvus(embedder=mock_embedder, collection="test_collection", distance=Distance.max_inner_product)
         # Direct assignment to avoid real client creation
         db3._client = mock_milvus_client
-        with patch.object(db3, "exists", return_value=False):
-            db3.create()
-            args, kwargs = mock_milvus_client.create_collection.call_args
-            assert kwargs["metric_type"] == "IP"
+        db3.create()
+        _, kwargs = mock_milvus_client.create_collection.call_args
+        assert kwargs["metric_type"] == "IP"
 
 
 def test_build_expr(milvus_db):
