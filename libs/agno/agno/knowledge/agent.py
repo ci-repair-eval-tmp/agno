@@ -19,6 +19,8 @@ class AgentKnowledge(BaseModel):
     reader: Optional[Reader] = None
     # Vector db for storing knowledge
     vector_db: Optional[VectorDb] = None
+    # Retriever for knowledge bases that search through a retriever instead of a vector db
+    retriever: Optional[Any] = None
     # Number of relevant documents to return on search
     num_documents: int = 5
     # Number of documents to optimize the vector db on
