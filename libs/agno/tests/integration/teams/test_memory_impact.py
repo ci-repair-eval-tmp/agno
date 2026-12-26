@@ -2,7 +2,6 @@ import asyncio
 import gc
 import tracemalloc
 from time import time
-from typing import List, Tuple
 
 import pytest
 
@@ -392,10 +391,10 @@ async def test_team_memory_with_multiple_members(agent_storage, team_storage, me
             self.provider = "MockProvider"
             self.assistant_message_role = "assistant"
 
-        def get_instructions_for_model(self, tools: List):
+        def get_instructions_for_model(self, tools: list):
             return ""
 
-        def get_system_message_for_model(self, tools: List):
+        def get_system_message_for_model(self, tools: list):
             return ""
 
         def to_dict(self):
@@ -539,7 +538,7 @@ async def test_team_memory_with_multiple_members(agent_storage, team_storage, me
 
             # Verify that garbage collection is effective
             # After GC, memory should not be significantly higher than before
-            gc_readings = [i for i, (_, memory) in enumerate(monitor.memory_readings) if "after_gc" in str(i)]
+            gc_readings = [i for i, (_, _) in enumerate(monitor.memory_readings) if "after_gc" in str(i)]
             if len(gc_readings) > 1:
                 for i in range(1, len(gc_readings)):
                     prev_gc_memory = monitor.memory_readings[gc_readings[i - 1]][1]

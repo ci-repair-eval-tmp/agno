@@ -1,3 +1,4 @@
+# ruff: noqa: UP006, UP035, UP045
 from __future__ import annotations
 
 from pathlib import Path

@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from agno.agent import Agent
 from agno.document.chunking.row import RowChunking
 from agno.knowledge.csv_url import CSVUrlKnowledgeBase

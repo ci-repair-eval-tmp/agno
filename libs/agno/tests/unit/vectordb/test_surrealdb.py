@@ -1,4 +1,4 @@
-from typing import Generator, List
+from collections.abc import Generator
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -77,7 +77,7 @@ def async_surrealdb_vector(
 
 
 @pytest.fixture
-def sample_documents() -> List[Document]:
+def sample_documents() -> list[Document]:
     """Fixture to create sample documents"""
     return [
         Document(
@@ -220,7 +220,7 @@ def test_search(surrealdb_vector: SurrealDb, mock_surrealdb_client: MagicMock) -
 
     # Verify search query
     mock_surrealdb_client.query.assert_called_once()
-    args, kwargs = mock_surrealdb_client.query.call_args
+    args = mock_surrealdb_client.query.call_args[0]
     assert "SELECT" in args[0]
     assert "FROM test_collection" in args[0]
     assert "WHERE embedding <|2, 40|>" in args[0]
@@ -314,7 +314,7 @@ async def test_async_insert(async_surrealdb_vector, mock_async_surrealdb_client,
     assert mock_async_surrealdb_client.create.await_count == 3
 
     # Check args for first document
-    args, kwargs = mock_async_surrealdb_client.create.await_args_list[0]
+    args = mock_async_surrealdb_client.create.await_args_list[0][0]
     assert args[0] == "test_collection"
     assert "content" in args[1]
     assert "embedding" in args[1]
@@ -330,7 +330,7 @@ async def test_async_upsert(async_surrealdb_vector, mock_async_surrealdb_client,
     assert mock_async_surrealdb_client.query.await_count == 3
 
     # Check args for first call
-    args, kwargs = mock_async_surrealdb_client.query.await_args_list[0]
+    args = mock_async_surrealdb_client.query.await_args_list[0][0]
     assert "UPSERT test_collection" in args[0]
     assert "SET content = $content" in args[0]
     assert "content" in args[1]
@@ -363,7 +363,7 @@ async def test_async_search(async_surrealdb_vector: SurrealDb, mock_async_surrea
 
     # Verify search query
     mock_async_surrealdb_client.query.assert_awaited_once()
-    args, kwargs = mock_async_surrealdb_client.query.await_args
+    args = mock_async_surrealdb_client.query.await_args[0]
     assert "SELECT" in args[0]
     assert "FROM test_collection" in args[0]
     assert "WHERE embedding <|2, 40|>" in args[0]
