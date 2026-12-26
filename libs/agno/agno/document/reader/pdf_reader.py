@@ -14,6 +14,23 @@ except ImportError:
     raise ImportError("`pypdf` not installed. Please install it via `pip install pypdf`.")
 
 
+def _get_pdf_doc_name(pdf: Union[str, Path, IO[Any]]) -> str:
+    """Return a stable document name for a PDF path or file-like object.
+
+    Using ``Path.stem`` keeps names based on the file name (instead of the full
+    path) while correctly handling names that contain periods and paths that
+    use a different separator.
+    """
+    try:
+        if isinstance(pdf, (str, Path)):
+            doc_name = Path(pdf).stem
+        else:
+            doc_name = Path(pdf.name).stem
+    except Exception:
+        return "pdf"
+    return doc_name.replace(" ", "_")
+
+
 def process_image_page(doc_name: str, page_number: int, page: Any) -> Document:
     try:
         import rapidocr_onnxruntime as rapidocr
@@ -94,15 +111,7 @@ class PDFReader(BasePDFReader):
     """Reader for PDF files"""
 
     def read(self, pdf: Union[str, Path, IO[Any]]) -> List[Document]:
-        try:
-            if isinstance(pdf, str):
-                # Use the full path to ensure uniqueness
-                doc_name = pdf.replace("/", "_").replace(" ", "_")
-            else:
-                # Use the full path for file objects as well
-                doc_name = pdf.name.replace("/", "_").replace(" ", "_")
-        except Exception:
-            doc_name = "pdf"
+        doc_name = _get_pdf_doc_name(pdf)
 
         log_info(f"Reading: {doc_name}")
 
@@ -127,15 +136,7 @@ class PDFReader(BasePDFReader):
         return documents
 
     async def async_read(self, pdf: Union[str, Path, IO[Any]]) -> List[Document]:
-        try:
-            if isinstance(pdf, str):
-                # Use the full path to ensure uniqueness
-                doc_name = pdf.replace("/", "_").replace(" ", "_")
-            else:
-                # Use the full path for file objects as well
-                doc_name = pdf.name.replace("/", "_").replace(" ", "_")
-        except Exception:
-            doc_name = "pdf"
+        doc_name = _get_pdf_doc_name(pdf)
 
         log_info(f"Reading: {doc_name}")
 
@@ -246,13 +247,7 @@ class PDFImageReader(BasePDFReader):
         if not pdf:
             raise ValueError("No pdf provided")
 
-        try:
-            if isinstance(pdf, str):
-                doc_name = pdf.split("/")[-1].split(".")[0].replace(" ", "_")
-            else:
-                doc_name = pdf.name.split(".")[0]
-        except Exception:
-            doc_name = "pdf"
+        doc_name = _get_pdf_doc_name(pdf)
 
         log_info(f"Reading: {doc_name}")
         doc_reader = DocumentReader(pdf)
@@ -270,13 +265,7 @@ class PDFImageReader(BasePDFReader):
         if not pdf:
             raise ValueError("No pdf provided")
 
-        try:
-            if isinstance(pdf, str):
-                doc_name = pdf.split("/")[-1].split(".")[0].replace(" ", "_")
-            else:
-                doc_name = pdf.name.split(".")[0]
-        except Exception:
-            doc_name = "pdf"
+        doc_name = _get_pdf_doc_name(pdf)
 
         log_info(f"Reading: {doc_name}")
         doc_reader = DocumentReader(pdf)
