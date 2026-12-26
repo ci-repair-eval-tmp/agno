@@ -14,9 +14,10 @@ def test_pdf_knowledge_base():
     )
 
     # Read the PDF file as bytes
+    import asyncio
+
     file_path = Path(__file__).parent / "data" / "thai_recipes_short.pdf"
-    with open(file_path, "rb") as file:
-        pdf_bytes = file.read()
+    pdf_bytes = await asyncio.to_thread(file_path.read_bytes)
 
     # Create knowledge base
     knowledge_base = PDFBytesKnowledgeBase(

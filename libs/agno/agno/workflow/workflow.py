@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import collections.abc
 import inspect
+from collections.abc import AsyncGenerator, AsyncIterator, Callable
 from dataclasses import dataclass, field, fields
 from os import getenv
 from types import GeneratorType
-from typing import Any, AsyncGenerator, AsyncIterator, Callable, Dict, List, Optional, Union, cast
+from typing import Any, Optional, Union, cast
 from uuid import uuid4
 
 from pydantic import BaseModel
@@ -45,7 +46,7 @@ class Workflow:
     # Session name
     session_name: Optional[str] = None
     # Session state stored in the database
-    session_state: Dict[str, Any] = field(default_factory=dict)
+    session_state: dict[str, Any] = field(default_factory=dict)
 
     # --- Workflow Memory ---
     memory: Optional[Union[WorkflowMemory, Memory]] = None
@@ -53,7 +54,7 @@ class Workflow:
     # --- Workflow Storage ---
     storage: Optional[Storage] = None
     # Extra data stored with this workflow
-    extra_data: Optional[Dict[str, Any]] = None
+    extra_data: Optional[dict[str, Any]] = None
 
     # --- Debug & Monitoring ---
     # Enable debug logs
@@ -66,14 +67,14 @@ class Workflow:
 
     # --- Run Info: DO NOT SET ---
     run_id: Optional[str] = None
-    run_input: Optional[Dict[str, Any]] = None
+    run_input: Optional[dict[str, Any]] = None
     run_response: Optional[RunResponse] = None
     # Images generated during this session
-    images: Optional[List[ImageArtifact]] = None
+    images: Optional[list[ImageArtifact]] = None
     # Videos generated during this session
-    videos: Optional[List[VideoArtifact]] = None
+    videos: Optional[list[VideoArtifact]] = None
     # Audio generated during this session
-    audio: Optional[List[AudioArtifact]] = None
+    audio: Optional[list[AudioArtifact]] = None
 
     def __init__(
         self,
@@ -84,10 +85,10 @@ class Workflow:
         user_id: Optional[str] = None,
         session_id: Optional[str] = None,
         session_name: Optional[str] = None,
-        session_state: Optional[Dict[str, Any]] = None,
+        session_state: Optional[dict[str, Any]] = None,
         memory: Optional[Union[WorkflowMemory, Memory]] = None,
         storage: Optional[Storage] = None,
-        extra_data: Optional[Dict[str, Any]] = None,
+        extra_data: Optional[dict[str, Any]] = None,
         debug_mode: bool = False,
         monitoring: bool = False,
         telemetry: bool = True,
@@ -102,7 +103,7 @@ class Workflow:
 
         self.session_id = session_id
         self.session_name = session_name
-        self.session_state: Dict[str, Any] = session_state or {}
+        self.session_state: dict[str, Any] = session_state or {}
 
         self.memory = memory
         self.storage = storage
@@ -125,7 +126,7 @@ class Workflow:
         # The run function provided by the subclass
         self._subclass_run: Optional[Callable] = None
         # Parameters of the run function
-        self._run_parameters: Optional[Dict[str, Any]] = None
+        self._run_parameters: Optional[dict[str, Any]] = None
         # Return type of the run function
         self._run_return_type: Optional[str] = None
 
@@ -134,7 +135,7 @@ class Workflow:
         self.__post_init__()
 
     def __post_init__(self):
-        for field_name, value in self.__class__.__dict__.items():
+        for _, value in self.__class__.__dict__.items():
             if isinstance(value, Agent):
                 value.session_id = self.session_id
 
@@ -154,7 +155,7 @@ class Workflow:
         self.initialize_memory()
 
         # Update workflow_id for all agents before registration
-        for field_name, value in self.__class__.__dict__.items():
+        for _, value in self.__class__.__dict__.items():
             if isinstance(value, Agent):
                 value.initialize_agent()
                 value.workflow_id = self.workflow_id
@@ -183,7 +184,7 @@ class Workflow:
         try:
             self._subclass_run = cast(Callable, self._subclass_run)
             result = self._subclass_run(**kwargs)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f"Workflow.run() failed: {e}")
             raise e
 
@@ -262,7 +263,7 @@ class Workflow:
         self.initialize_memory()
 
         # Update workflow_id for all agents before registration
-        for field_name, value in self.__class__.__dict__.items():
+        for _, value in self.__class__.__dict__.items():
             if isinstance(value, Agent):
                 value.initialize_agent()
                 value.workflow_id = self.workflow_id
@@ -291,7 +292,7 @@ class Workflow:
         try:
             self._subclass_run = cast(Callable, self._subclass_run)
             result = await self._subclass_run(**kwargs)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f"Workflow.arun() failed: {e}")
             raise e
 
@@ -468,8 +469,8 @@ class Workflow:
                 field_value = getattr(self, f.name)
                 field_value.session_id = self.session_id
 
-    def get_workflow_data(self) -> Dict[str, Any]:
-        workflow_data: Dict[str, Any] = {}
+    def get_workflow_data(self) -> dict[str, Any]:
+        workflow_data: dict[str, Any] = {}
         if self.name is not None:
             workflow_data["name"] = self.name
         if self.workflow_id is not None:
@@ -478,8 +479,8 @@ class Workflow:
             workflow_data["description"] = self.description
         return workflow_data
 
-    def get_session_data(self) -> Dict[str, Any]:
-        session_data: Dict[str, Any] = {}
+    def get_session_data(self) -> dict[str, Any]:
+        session_data: dict[str, Any] = {}
         if self.session_name is not None:
             session_data["session_name"] = self.session_name
         if self.session_state and len(self.session_state) > 0:
@@ -537,10 +538,9 @@ class Workflow:
             self.session_id = session.session_id
 
         # Read workflow_data from the database
-        if session.workflow_data is not None:
+        if session.workflow_data is not None and self.name is None and "name" in session.workflow_data:
             # Get name from database and update the workflow name if not set
-            if self.name is None and "name" in session.workflow_data:
-                self.name = session.workflow_data.get("name")
+            self.name = session.workflow_data.get("name")
 
         # Read session_data from the database
         if session.session_data is not None:
@@ -604,16 +604,16 @@ class Workflow:
                     for run in session.memory["runs"]:
                         run_session_id = run["session_id"]
                         self.memory.runs[run_session_id].append(RunResponse.from_dict(run))
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     log_warning(f"Failed to load runs from memory: {e}")
             else:
                 try:
                     if "runs" in session.memory:
                         try:
                             self.memory.runs = [WorkflowRun(**m) for m in session.memory["runs"]]
-                        except Exception as e:
+                        except Exception as e:  # noqa: BLE001
                             logger.warning(f"Failed to load runs from memory: {e}")
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     logger.warning(f"Failed to load WorkflowMemory: {e}")
 
         log_debug(f"-*- WorkflowSession loaded: {session.session_id}")
@@ -649,9 +649,13 @@ class Workflow:
         """
         # If a workflow_session is already loaded, return the session_id from the workflow_session
         #   if the session_id matches the session_id from the workflow_session
-        if self.workflow_session is not None and not force:
-            if self.session_id is not None and self.workflow_session.session_id == self.session_id:
-                return self.workflow_session.session_id
+        if (
+            self.workflow_session is not None
+            and not force
+            and self.session_id is not None
+            and self.workflow_session.session_id == self.session_id
+        ):
+            return self.workflow_session.session_id
 
         # Load an existing session or create a new session
         if self.storage is not None:
@@ -666,7 +670,7 @@ class Workflow:
                 # and populate self.workflow_session with the new session
                 self.write_to_storage()
                 if self.workflow_session is None:
-                    raise Exception("Failed to create new WorkflowSession in storage")
+                    raise RuntimeError("Failed to create new WorkflowSession in storage")
                 log_debug(f"-*- Created WorkflowSession: {self.workflow_session.session_id}")
                 self.log_workflow_session()
         return self.session_id
@@ -716,7 +720,7 @@ class Workflow:
         # -*- Delete session
         self.storage.delete_session(session_id=session_id)
 
-    def deep_copy(self, *, update: Optional[Dict[str, Any]] = None) -> Workflow:
+    def deep_copy(self, *, update: Optional[dict[str, Any]] = None) -> Workflow:
         """Create and return a deep copy of this Workflow, optionally updating fields.
 
         Args:
@@ -726,7 +730,7 @@ class Workflow:
             Workflow: A new Workflow instance.
         """
         # Extract the fields to set for the new Workflow
-        fields_for_new_workflow: Dict[str, Any] = {}
+        fields_for_new_workflow: dict[str, Any] = {}
 
         for f in fields(self):
             field_value = getattr(self, f.name)
@@ -757,11 +761,11 @@ class Workflow:
         if isinstance(field_value, (list, dict, set, Storage)):
             try:
                 return deepcopy(field_value)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 logger.warning(f"Failed to deepcopy field: {field_name} - {e}")
                 try:
                     return copy(field_value)
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     logger.warning(f"Failed to copy field: {field_name} - {e}")
                     return field_value
 
@@ -769,11 +773,11 @@ class Workflow:
         if isinstance(field_value, BaseModel):
             try:
                 return field_value.model_copy(deep=True)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 logger.warning(f"Failed to deepcopy field: {field_name} - {e}")
                 try:
                     return field_value.model_copy(deep=False)
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     logger.warning(f"Failed to copy field: {field_name} - {e}")
                     return field_value
 
@@ -802,7 +806,7 @@ class Workflow:
             )
 
             log_debug(f"Registered workflow: {self.name} (ID: {self.workflow_id})")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_warning(f"Failed to register workflow: {e}")
 
     def register_workflow(self, force: bool = False) -> None:
@@ -831,17 +835,17 @@ class Workflow:
             )
 
             log_debug(f"Registered workflow: {self.name} (ID: {self.workflow_id})")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_warning(f"Failed to register workflow: {e}")
 
-    def to_config_dict(self) -> Dict[str, Any]:
+    def to_config_dict(self) -> dict[str, Any]:
         """Convert the workflow to a config dictionary including all agents and teams.
 
         Returns:
             Dict[str, Any]: Dictionary representation of the workflow config.
         """
         # Basic workflow information
-        config: Dict[str, Any] = {
+        config: dict[str, Any] = {
             "name": self.name,
             "description": self.description,
             "type": "workflow",
@@ -851,8 +855,8 @@ class Workflow:
             },
         }
 
-        agents: List[Dict[str, Any]] = []
-        teams: List[Dict[str, Any]] = []
+        agents: list[dict[str, Any]] = []
+        teams: list[dict[str, Any]] = []
 
         for attr_name in dir(self.__class__):
             # Skip private/special attributes and methods
