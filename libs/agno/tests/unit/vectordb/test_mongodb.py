@@ -1,6 +1,7 @@
 import uuid
+from collections.abc import Generator
 from hashlib import md5
-from typing import Any, Dict, Generator, List
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -58,7 +59,7 @@ def mock_mongodb_client() -> Generator[MagicMock, None, None]:
 class AsyncCursor:
     """Mock async cursor for MongoDB."""
 
-    def __init__(self, data: List[Dict[str, Any]]):
+    def __init__(self, data: list[dict[str, Any]]):
         self.data = data
         self.current = 0
 
@@ -159,7 +160,7 @@ def async_vector_db(mock_async_mongodb_client: AsyncMock, mock_embedder: MagicMo
         yield db
 
 
-def create_test_documents(num_docs: int = 3) -> List[Document]:
+def create_test_documents(num_docs: int = 3) -> list[Document]:
     """Helper function to create test documents."""
     return [
         Document(
@@ -245,9 +246,9 @@ def test_document_existence(vector_db: MongoDb, mock_mongodb_client: MagicMock) 
     docs = create_test_documents(1)
 
     # Setup mock responses for find_one
-    def mock_find_one(query: Dict[str, Any]) -> Dict[str, Any]:
+    def mock_find_one(query: dict[str, Any]) -> dict[str, Any]:
         # For doc_exists
-        if "_id" in query and query["_id"] == md5(docs[0].content.encode("utf-8")).hexdigest():
+        if "_id" in query and query["_id"] == md5(docs[0].content.encode()).hexdigest():
             return {"_id": "doc_0", "content": "This is test document 0", "name": "test_doc_0"}
         # For name_exists
         if "name" in query and query["name"] == "test_doc_0":
@@ -289,7 +290,7 @@ def test_upsert(vector_db: MongoDb, mock_mongodb_client: MagicMock, mock_embedde
     # Mock the prepare_doc method to avoid embedding issues during test
     original_prepare_doc = vector_db.prepare_doc
     vector_db.prepare_doc = lambda doc: {
-        "_id": md5(doc.content.encode("utf-8")).hexdigest(),
+        "_id": md5(doc.content.encode()).hexdigest(),
         "name": doc.name,
         "content": doc.content,
         "meta_data": doc.meta_data,
@@ -386,7 +387,7 @@ async def test_async_doc_exists(async_vector_db: MongoDb, mock_async_mongodb_cli
     async_vector_db._async_collection = mock_collection
 
     # Set up the mock to return a document for the hash of our test document
-    doc_id = md5(docs[0].content.encode("utf-8")).hexdigest()
+    doc_id = md5(docs[0].content.encode()).hexdigest()
 
     # Configure find_one directly on the mock_collection
     async def mock_find_one(query):
@@ -420,7 +421,7 @@ async def test_async_insert(
     # Mock the prepare_doc method to avoid embedding issues during test
     original_prepare_doc = async_vector_db.prepare_doc
     async_vector_db.prepare_doc = lambda doc, filters=None: {
-        "_id": md5(doc.content.encode("utf-8")).hexdigest(),
+        "_id": md5(doc.content.encode()).hexdigest(),
         "name": doc.name,
         "content": doc.content,
         "meta_data": doc.meta_data,
@@ -543,7 +544,7 @@ async def test_async_upsert(
     # Mock the prepare_doc method to avoid embedding issues during test
     original_prepare_doc = async_vector_db.prepare_doc
     async_vector_db.prepare_doc = lambda doc: {
-        "_id": md5(doc.content.encode("utf-8")).hexdigest(),
+        "_id": md5(doc.content.encode()).hexdigest(),
         "name": doc.name,
         "content": doc.content,
         "meta_data": doc.meta_data,

@@ -1,5 +1,7 @@
+from __future__ import annotations
+
 from pathlib import Path
-from typing import Dict, List, Optional, cast
+from typing import cast
 
 from rich.prompt import Prompt
 
@@ -25,37 +27,38 @@ from agno.utils.log import logger
 from agno.workspace.config import WorkspaceConfig
 from agno.workspace.enums import WorkspaceStarterTemplate
 
-TEMPLATE_TO_NAME_MAP: Dict[WorkspaceStarterTemplate, str] = {
+TEMPLATE_TO_NAME_MAP: dict[WorkspaceStarterTemplate, str] = {
     WorkspaceStarterTemplate.agent_app: "agent-app",
     WorkspaceStarterTemplate.agent_api: "agent-api",
 }
-TEMPLATE_TO_REPO_MAP: Dict[WorkspaceStarterTemplate, str] = {
+TEMPLATE_TO_REPO_MAP: dict[WorkspaceStarterTemplate, str] = {
     WorkspaceStarterTemplate.agent_app: "https://github.com/agno-agi/agent-app-aws",
     WorkspaceStarterTemplate.agent_api: "https://github.com/agno-agi/agent-api-aws",
 }
 
 
 def create_workspace(
-    name: Optional[str] = None, template: Optional[str] = None, url: Optional[str] = None
-) -> Optional[WorkspaceConfig]:
+    name: str | None = None, template: str | None = None, url: str | None = None
+) -> WorkspaceConfig | None:
     """Creates a new workspace and returns the WorkspaceConfig.
 
     This function clones a template or url on the users machine at the path:
         cwd/name
     """
-    from shutil import copytree
+    from shutil import Error as ShutilError, copytree
 
     import git
+    from git.exc import GitCommandError
 
     from agno.cli.operator import initialize_agno
     from agno.utils.filesystem import rmdir_recursive
     from agno.utils.git import GitCloneProgress
     from agno.workspace.helpers import get_workspace_dir_path
 
-    current_dir: Path = Path(".").resolve()
+    current_dir: Path = Path.cwd()
 
     # Initialize Agno before creating a workspace
-    agno_config: Optional[AgnoCliConfig] = AgnoCliConfig.from_saved_config()
+    agno_config: AgnoCliConfig | None = AgnoCliConfig.from_saved_config()
     if not agno_config:
         agno_config = initialize_agno()
         if not agno_config:
@@ -63,8 +66,8 @@ def create_workspace(
             return None
     agno_config = cast(AgnoCliConfig, agno_config)
 
-    ws_dir_name: Optional[str] = name
-    repo_to_clone: Optional[str] = url
+    ws_dir_name: str | None = name
+    repo_to_clone: str | None = url
     ws_template = WorkspaceStarterTemplate.agent_app
     templates = list(WorkspaceStarterTemplate.__members__.values())
 
@@ -75,7 +78,7 @@ def create_workspace(
             # Display available starter templates and ask user to select one
             print_info("Select starter template or press Enter for default (agent-app)")
             for template_id, template_name in enumerate(templates, start=1):
-                print_info("  [b][{}][/b] {}".format(template_id, WorkspaceStarterTemplate(template_name).value))
+                print_info(f"  [b][{template_id}][/b] {WorkspaceStarterTemplate(template_name).value}")
 
             # Get starter template from the user
             template_choices = [str(idx) for idx, _ in enumerate(templates, start=1)]
@@ -120,14 +123,14 @@ def create_workspace(
         return None
 
     print_info(f"Creating {str(ws_root_path)}")
-    logger.debug("Cloning: {}".format(repo_to_clone))
+    logger.debug(f"Cloning: {repo_to_clone}")
     try:
         _cloned_git_repo: git.Repo = git.Repo.clone_from(
             repo_to_clone,
             str(ws_root_path),
             progress=GitCloneProgress(),  # type: ignore
         )
-    except Exception as e:
+    except (GitCommandError, OSError) as e:
         logger.error(e)
         return None
 
@@ -138,10 +141,9 @@ def create_workspace(
         logger.debug(f"Deleting {_dot_git_folder}")
         try:
             _dot_git_exists = not rmdir_recursive(_dot_git_folder)
-        except Exception as e:
+        except OSError as e:
             logger.warning(f"Failed to delete {_dot_git_folder}: {e}")
             logger.info("Please delete the .git folder manually")
-            pass
 
     agno_config.add_new_ws_to_config(ws_root_path=ws_root_path)
 
@@ -156,7 +158,7 @@ def create_workspace(
             str(workspace_example_secrets_dir),
             str(workspace_secrets_dir),
         )
-    except Exception as e:
+    except (OSError, ShutilError) as e:
         logger.warning(f"Could not create workspace/secrets: {e}")
         logger.warning("Please manually copy workspace/example_secrets to workspace/secrets")
 
@@ -164,7 +166,7 @@ def create_workspace(
     return setup_workspace(ws_root_path=ws_root_path)
 
 
-def setup_workspace(ws_root_path: Path) -> Optional[WorkspaceConfig]:
+def setup_workspace(ws_root_path: Path) -> WorkspaceConfig | None:
     """Setup an Agno workspace at `ws_root_path` and return the WorkspaceConfig
 
     1. Pre-requisites
@@ -195,11 +197,11 @@ def setup_workspace(ws_root_path: Path) -> Optional[WorkspaceConfig]:
     # 1.1 Check ws_root_path exists and is a directory
     ws_is_valid: bool = ws_root_path is not None and ws_root_path.exists() and ws_root_path.is_dir()
     if not ws_is_valid:
-        logger.error("Invalid directory: {}".format(ws_root_path))
+        logger.error(f"Invalid directory: {ws_root_path}")
         return None
 
     # 1.2 Create AgnoCliConfig if needed
-    agno_config: Optional[AgnoCliConfig] = AgnoCliConfig.from_saved_config()
+    agno_config: AgnoCliConfig | None = AgnoCliConfig.from_saved_config()
     if not agno_config:
         agno_config = initialize_agno()
         if not agno_config:
@@ -208,7 +210,7 @@ def setup_workspace(ws_root_path: Path) -> Optional[WorkspaceConfig]:
 
     # 1.3 Create a WorkspaceConfig if needed
     logger.debug(f"Checking for a workspace at {ws_root_path}")
-    ws_config: Optional[WorkspaceConfig] = agno_config.get_ws_config_by_path(ws_root_path)
+    ws_config: WorkspaceConfig | None = agno_config.get_ws_config_by_path(ws_root_path)
     if ws_config is None:
         # There's no record of this workspace, reasons:
         # - The user is setting up a new workspace
@@ -230,8 +232,8 @@ def setup_workspace(ws_root_path: Path) -> Optional[WorkspaceConfig]:
     logger.debug(f"Workspace name: {workspace_name}")
 
     # 1.5 Get the git remote origin url
-    git_remote_origin_url: Optional[str] = get_remote_origin_for_dir(ws_root_path)
-    logger.debug("Git origin: {}".format(git_remote_origin_url))
+    git_remote_origin_url: str | None = get_remote_origin_for_dir(ws_root_path)
+    logger.debug(f"Git origin: {git_remote_origin_url}")
 
     # 1.6 Create anon user if the user is not logged in
     if agno_config.user is None:
@@ -250,97 +252,99 @@ def setup_workspace(ws_root_path: Path) -> Optional[WorkspaceConfig]:
     ## 2. Create or update WorkspaceSchema
     ######################################################
     # 2.1 Check if a ws_schema exists for this workspace, meaning this workspace has a record in agno-api
-    ws_schema: Optional[WorkspaceSchema] = ws_config.ws_schema if ws_config is not None else None
-    if agno_config.user is not None:
-        # 2.2 Create WorkspaceSchema if it doesn't exist
-        if ws_schema is None or ws_schema.id_workspace is None:
-            from agno.api.workspace import create_workspace_for_user, get_teams_for_user
+    ws_schema: WorkspaceSchema | None = ws_config.ws_schema if ws_config is not None else None
+    if agno_config.user is not None and (ws_schema is None or ws_schema.id_workspace is None):
+        from agno.api.workspace import create_workspace_for_user, get_teams_for_user
 
-            # If ws_schema is None, this is a NEW WORKSPACE.
-            # We make a call to the api to create a new ws_schema
-            logger.debug("Creating ws_schema")
-            logger.debug(f"Getting teams for user: {agno_config.user.email}")
-            teams: Optional[List[TeamSchema]] = None
-            selected_team: Optional[TeamSchema] = None
-            team_identifier: Optional[TeamIdentifier] = None
-            with Live(transient=True) as live_log:
-                status = Status(
-                    "Checking for available teams...", spinner="aesthetic", speed=2.0, refresh_per_second=10
-                )
-                live_log.update(status)
-                teams = get_teams_for_user(agno_config.user)
-                status.stop()
-            if teams is not None and len(teams) > 0:
-                logger.debug(f"The user has {len(teams)} available teams. Checking if they want to use one of them")
-                print_info("Which account would you like to create this workspace in?")
-                print_info("  [b][1][/b] Personal (default)")
-                for team_idx, team_schema in enumerate(teams, start=2):
-                    print_info("  [b][{}][/b] {}".format(team_idx, team_schema.name))
-
-                account_choices = ["1"] + [str(idx) for idx, _ in enumerate(teams, start=2)]
-                account_inp_raw = Prompt.ask("Account Number", choices=account_choices, default="1", show_choices=False)
-                account_inp = str_to_int(account_inp_raw)
-
-                if account_inp is not None:
-                    if account_inp == 1:
-                        print_info("Creating workspace in your personal account")
-                    else:
-                        selected_team = teams[account_inp - 2]
-                        print_info(f"Creating workspace in {selected_team.name}")
-                        team_identifier = TeamIdentifier(id_team=selected_team.id_team, team_url=selected_team.url)
-
-            with Live(transient=True) as live_log:
-                status = Status("Creating workspace...", spinner="aesthetic", speed=2.0, refresh_per_second=10)
-                live_log.update(status)
-                ws_schema = create_workspace_for_user(
-                    user=agno_config.user,
-                    workspace=WorkspaceCreate(
-                        ws_name=workspace_name,
-                        git_url=git_remote_origin_url,
-                    ),
-                    team=team_identifier,
-                )
-                status.stop()
-
-            logger.debug(f"Workspace created: {workspace_name}")
-            if selected_team is not None:
-                logger.debug(f"Selected team: {selected_team.name}")
-            ws_config = agno_config.create_or_update_ws_config(
-                ws_root_path=ws_root_path, ws_schema=ws_schema, ws_team=selected_team, set_as_active=True
+        # If ws_schema is None, this is a NEW WORKSPACE.
+        # We make a call to the api to create a new ws_schema
+        logger.debug("Creating ws_schema")
+        logger.debug(f"Getting teams for user: {agno_config.user.email}")
+        teams: list[TeamSchema] | None = None
+        selected_team: TeamSchema | None = None
+        team_identifier: TeamIdentifier | None = None
+        with Live(transient=True) as live_log:
+            status = Status(
+                "Checking for available teams...", spinner="aesthetic", speed=2.0, refresh_per_second=10
             )
+            live_log.update(status)
+            teams = get_teams_for_user(agno_config.user)
+            status.stop()
+        if teams is not None and len(teams) > 0:
+            logger.debug(f"The user has {len(teams)} available teams. Checking if they want to use one of them")
+            print_info("Which account would you like to create this workspace in?")
+            print_info("  [b][1][/b] Personal (default)")
+            for team_idx, team_schema in enumerate(teams, start=2):
+                print_info(f"  [b][{team_idx}][/b] {team_schema.name}")
 
-        # 2.3 Update WorkspaceSchema if git_url is updated
-        if git_remote_origin_url is not None and ws_schema is not None and ws_schema.git_url != git_remote_origin_url:
-            from agno.api.workspace import update_workspace_for_team, update_workspace_for_user
+            account_choices = ["1"] + [str(idx) for idx, _ in enumerate(teams, start=2)]
+            account_inp_raw = Prompt.ask("Account Number", choices=account_choices, default="1", show_choices=False)
+            account_inp = str_to_int(account_inp_raw)
 
-            logger.debug("Updating workspace")
-            logger.debug(f"Existing git_url: {ws_schema.git_url}")
-            logger.debug(f"New git_url: {git_remote_origin_url}")
+            if account_inp == 1:
+                print_info("Creating workspace in your personal account")
+            elif account_inp is not None:
+                selected_team = teams[account_inp - 2]
+                print_info(f"Creating workspace in {selected_team.name}")
+                team_identifier = TeamIdentifier(id_team=selected_team.id_team, team_url=selected_team.url)
 
-            if ws_config is not None and ws_config.ws_team is not None:
-                updated_workspace_schema = update_workspace_for_team(
-                    user=agno_config.user,
-                    workspace=WorkspaceUpdate(
-                        id_workspace=ws_schema.id_workspace,
-                        git_url=git_remote_origin_url,
-                    ),
-                    team=TeamIdentifier(id_team=ws_config.ws_team.id_team, team_url=ws_config.ws_team.url),
-                )
-            else:
-                updated_workspace_schema = update_workspace_for_user(
-                    user=agno_config.user,
-                    workspace=WorkspaceUpdate(
-                        id_workspace=ws_schema.id_workspace,
-                        git_url=git_remote_origin_url,
-                    ),
-                )
-            if updated_workspace_schema is not None:
-                # Update the ws_schema for this workspace.
-                ws_config = agno_config.create_or_update_ws_config(
-                    ws_root_path=ws_root_path, ws_schema=updated_workspace_schema, set_as_active=True
-                )
-            else:
-                logger.debug("Failed to update workspace. Please setup again")
+        with Live(transient=True) as live_log:
+            status = Status("Creating workspace...", spinner="aesthetic", speed=2.0, refresh_per_second=10)
+            live_log.update(status)
+            ws_schema = create_workspace_for_user(
+                user=agno_config.user,
+                workspace=WorkspaceCreate(
+                    ws_name=workspace_name,
+                    git_url=git_remote_origin_url,
+                ),
+                team=team_identifier,
+            )
+            status.stop()
+
+        logger.debug(f"Workspace created: {workspace_name}")
+        if selected_team is not None:
+            logger.debug(f"Selected team: {selected_team.name}")
+        ws_config = agno_config.create_or_update_ws_config(
+            ws_root_path=ws_root_path, ws_schema=ws_schema, ws_team=selected_team, set_as_active=True
+        )
+
+    # 2.3 Update WorkspaceSchema if git_url is updated
+    if (
+        agno_config.user is not None
+        and git_remote_origin_url is not None
+        and ws_schema is not None
+        and ws_schema.git_url != git_remote_origin_url
+    ):
+        from agno.api.workspace import update_workspace_for_team, update_workspace_for_user
+
+        logger.debug("Updating workspace")
+        logger.debug(f"Existing git_url: {ws_schema.git_url}")
+        logger.debug(f"New git_url: {git_remote_origin_url}")
+
+        if ws_config is not None and ws_config.ws_team is not None:
+            updated_workspace_schema = update_workspace_for_team(
+                user=agno_config.user,
+                workspace=WorkspaceUpdate(
+                    id_workspace=ws_schema.id_workspace,
+                    git_url=git_remote_origin_url,
+                ),
+                team=TeamIdentifier(id_team=ws_config.ws_team.id_team, team_url=ws_config.ws_team.url),
+            )
+        else:
+            updated_workspace_schema = update_workspace_for_user(
+                user=agno_config.user,
+                workspace=WorkspaceUpdate(
+                    id_workspace=ws_schema.id_workspace,
+                    git_url=git_remote_origin_url,
+                ),
+            )
+        if updated_workspace_schema is not None:
+            # Update the ws_schema for this workspace.
+            ws_config = agno_config.create_or_update_ws_config(
+                ws_root_path=ws_root_path, ws_schema=updated_workspace_schema, set_as_active=True
+            )
+        else:
+            logger.debug("Failed to update workspace. Please setup again")
 
     if ws_config is not None:
         # logger.debug("Workspace Config: {}".format(ws_config.model_dump_json(indent=2)))
@@ -372,22 +376,22 @@ def setup_workspace(ws_root_path: Path) -> Optional[WorkspaceConfig]:
 def start_workspace(
     agno_config: AgnoCliConfig,
     ws_config: WorkspaceConfig,
-    target_env: Optional[str] = None,
-    target_infra: Optional[str] = None,
-    target_group: Optional[str] = None,
-    target_name: Optional[str] = None,
-    target_type: Optional[str] = None,
-    dry_run: Optional[bool] = False,
-    auto_confirm: Optional[bool] = False,
-    force: Optional[bool] = None,
-    pull: Optional[bool] = False,
+    target_env: str | None = None,
+    target_infra: str | None = None,
+    target_group: str | None = None,
+    target_name: str | None = None,
+    target_type: str | None = None,
+    dry_run: bool | None = False,
+    auto_confirm: bool | None = False,
+    force: bool | None = None,
+    pull: bool | None = False,
 ) -> None:
     """Start an Agno Workspace. This is called from `ag ws up`"""
     if ws_config is None:
         logger.error("WorkspaceConfig invalid")
         return
 
-    print_heading("Starting workspace: {}".format(str(ws_config.ws_root_path.stem)))
+    print_heading(f"Starting workspace: {ws_config.ws_root_path.stem}")
     logger.debug(f"\ttarget_env   : {target_env}")
     logger.debug(f"\ttarget_infra : {target_infra}")
     logger.debug(f"\ttarget_group : {target_group}")
@@ -402,7 +406,7 @@ def start_workspace(
     ws_config.set_local_env()
 
     # Get resource groups to deploy
-    resource_groups_to_create: List[InfraResources] = ws_config.get_resources(
+    resource_groups_to_create: list[InfraResources] = ws_config.get_resources(
         env=target_env,
         infra=target_infra,
         order="create",
@@ -480,21 +484,21 @@ def start_workspace(
 def stop_workspace(
     agno_config: AgnoCliConfig,
     ws_config: WorkspaceConfig,
-    target_env: Optional[str] = None,
-    target_infra: Optional[str] = None,
-    target_group: Optional[str] = None,
-    target_name: Optional[str] = None,
-    target_type: Optional[str] = None,
-    dry_run: Optional[bool] = False,
-    auto_confirm: Optional[bool] = False,
-    force: Optional[bool] = None,
+    target_env: str | None = None,
+    target_infra: str | None = None,
+    target_group: str | None = None,
+    target_name: str | None = None,
+    target_type: str | None = None,
+    dry_run: bool | None = False,
+    auto_confirm: bool | None = False,
+    force: bool | None = None,
 ) -> None:
     """Stop an Agno Workspace. This is called from `ag ws down`"""
     if ws_config is None:
         logger.error("WorkspaceConfig invalid")
         return
 
-    print_heading("Stopping workspace: {}".format(str(ws_config.ws_root_path.stem)))
+    print_heading(f"Stopping workspace: {ws_config.ws_root_path.stem}")
     logger.debug(f"\ttarget_env   : {target_env}")
     logger.debug(f"\ttarget_infra : {target_infra}")
     logger.debug(f"\ttarget_group : {target_group}")
@@ -508,7 +512,7 @@ def stop_workspace(
     ws_config.set_local_env()
 
     # Get resource groups to delete
-    resource_groups_to_delete: List[InfraResources] = ws_config.get_resources(
+    resource_groups_to_delete: list[InfraResources] = ws_config.get_resources(
         env=target_env,
         infra=target_infra,
         order="delete",
@@ -585,22 +589,22 @@ def stop_workspace(
 def update_workspace(
     agno_config: AgnoCliConfig,
     ws_config: WorkspaceConfig,
-    target_env: Optional[str] = None,
-    target_infra: Optional[str] = None,
-    target_group: Optional[str] = None,
-    target_name: Optional[str] = None,
-    target_type: Optional[str] = None,
-    dry_run: Optional[bool] = False,
-    auto_confirm: Optional[bool] = False,
-    force: Optional[bool] = None,
-    pull: Optional[bool] = False,
+    target_env: str | None = None,
+    target_infra: str | None = None,
+    target_group: str | None = None,
+    target_name: str | None = None,
+    target_type: str | None = None,
+    dry_run: bool | None = False,
+    auto_confirm: bool | None = False,
+    force: bool | None = None,
+    pull: bool | None = False,
 ) -> None:
     """Update an Agno Workspace. This is called from `ag ws patch`"""
     if ws_config is None:
         logger.error("WorkspaceConfig invalid")
         return
 
-    print_heading("Updating workspace: {}".format(str(ws_config.ws_root_path.stem)))
+    print_heading(f"Updating workspace: {ws_config.ws_root_path.stem}")
     logger.debug(f"\ttarget_env   : {target_env}")
     logger.debug(f"\ttarget_infra : {target_infra}")
     logger.debug(f"\ttarget_group : {target_group}")
@@ -615,7 +619,7 @@ def update_workspace(
     ws_config.set_local_env()
 
     # Get resource groups to update
-    resource_groups_to_update: List[InfraResources] = ws_config.get_resources(
+    resource_groups_to_update: list[InfraResources] = ws_config.get_resources(
         env=target_env,
         infra=target_infra,
         order="create",
@@ -689,7 +693,7 @@ def update_workspace(
         )
 
 
-def delete_workspace(agno_config: AgnoCliConfig, ws_to_delete: Optional[List[Path]]) -> None:
+def delete_workspace(agno_config: AgnoCliConfig, ws_to_delete: list[Path] | None) -> None:
     if ws_to_delete is None or len(ws_to_delete) == 0:
         print_heading("No workspaces to delete")
         return
@@ -698,7 +702,7 @@ def delete_workspace(agno_config: AgnoCliConfig, ws_to_delete: Optional[List[Pat
         agno_config.delete_ws(ws_root_path=ws_root)
 
 
-def set_workspace_as_active(ws_dir_name: Optional[str]) -> None:
+def set_workspace_as_active(ws_dir_name: str | None) -> None:
     from agno.cli.operator import initialize_agno
 
     ######################################################
@@ -707,7 +711,7 @@ def set_workspace_as_active(ws_dir_name: Optional[str]) -> None:
     ######################################################
     # 1.1 Check AgnoCliConfig is valid
     ######################################################
-    agno_config: Optional[AgnoCliConfig] = AgnoCliConfig.from_saved_config()
+    agno_config: AgnoCliConfig | None = AgnoCliConfig.from_saved_config()
     if not agno_config:
         agno_config = initialize_agno()
         if not agno_config:
@@ -718,14 +722,14 @@ def set_workspace_as_active(ws_dir_name: Optional[str]) -> None:
     # 1.2 Check ws_root_path is valid
     ######################################################
     # By default, we assume this command is run from the workspace directory
-    ws_root_path: Optional[Path] = None
+    ws_root_path: Path | None = None
     if ws_dir_name is None:
         # If the user does not provide a ws_name, that implies `ag set` is ran from
         # the workspace directory.
-        ws_root_path = Path(".").resolve()
+        ws_root_path = Path.cwd()
     else:
         # If the user provides a workspace name manually, we find the dir for that ws
-        ws_config: Optional[WorkspaceConfig] = agno_config.get_ws_config_by_dir_name(ws_dir_name)
+        ws_config: WorkspaceConfig | None = agno_config.get_ws_config_by_dir_name(ws_dir_name)
         if ws_config is None:
             logger.error(f"Could not find workspace {ws_dir_name}")
             return
@@ -733,14 +737,14 @@ def set_workspace_as_active(ws_dir_name: Optional[str]) -> None:
 
     ws_dir_is_valid: bool = ws_root_path is not None and ws_root_path.exists() and ws_root_path.is_dir()
     if not ws_dir_is_valid:
-        logger.error("Invalid workspace directory: {}".format(ws_root_path))
+        logger.error(f"Invalid workspace directory: {ws_root_path}")
         return
 
     ######################################################
     # 1.3 Validate WorkspaceConfig is available i.e. a workspace is available at this directory
     ######################################################
     logger.debug(f"Checking for a workspace at path: {ws_root_path}")
-    active_ws_config: Optional[WorkspaceConfig] = agno_config.get_ws_config_by_path(ws_root_path)
+    active_ws_config: WorkspaceConfig | None = agno_config.get_ws_config_by_path(ws_root_path)
     if active_ws_config is None:
         # This happens when the workspace is not yet setup
         print_info(f"Could not find a workspace at path: {ws_root_path}")
