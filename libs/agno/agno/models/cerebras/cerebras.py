@@ -1,8 +1,10 @@
+from __future__ import annotations
+
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
 from os import getenv
-from typing import Any, Dict, Iterator, List, Optional
+from typing import Any
 
 import httpx
 
@@ -33,31 +35,31 @@ class Cerebras(Model):
     supports_json_schema_outputs: bool = True
 
     # Request parameters
-    max_completion_tokens: Optional[int] = None
-    repetition_penalty: Optional[float] = None
-    temperature: Optional[float] = None
-    top_p: Optional[float] = None
-    top_k: Optional[int] = None
-    extra_headers: Optional[Any] = None
-    extra_query: Optional[Any] = None
-    extra_body: Optional[Any] = None
-    request_params: Optional[Dict[str, Any]] = None
+    max_completion_tokens: int | None = None
+    repetition_penalty: float | None = None
+    temperature: float | None = None
+    top_p: float | None = None
+    top_k: int | None = None
+    extra_headers: Any | None = None
+    extra_query: Any | None = None
+    extra_body: Any | None = None
+    request_params: dict[str, Any] | None = None
 
     # Client parameters
-    api_key: Optional[str] = None
-    base_url: Optional[str] = "https://api.cerebras.ai/v1"
-    timeout: Optional[float] = None
-    max_retries: Optional[int] = None
-    default_headers: Optional[Any] = None
-    default_query: Optional[Any] = None
-    http_client: Optional[httpx.Client] = None
-    client_params: Optional[Dict[str, Any]] = None
+    api_key: str | None = None
+    base_url: str | None = "https://api.cerebras.ai/v1"
+    timeout: float | None = None
+    max_retries: int | None = None
+    default_headers: Any | None = None
+    default_query: Any | None = None
+    http_client: httpx.Client | None = None
+    client_params: dict[str, Any] | None = None
 
     # OpenAI clients
-    client: Optional[OpenAIClient] = None
-    async_client: Optional[AsyncOpenAIClient] = None
+    client: OpenAIClient | None = None
+    async_client: AsyncOpenAIClient | None = None
 
-    def _get_client_params(self) -> Dict[str, Any]:
+    def _get_client_params(self) -> dict[str, Any]:
         # Fetch API key from env if not already set
         if not self.api_key:
             self.api_key = getenv("CEREBRAS_API_KEY")
@@ -92,7 +94,7 @@ class Cerebras(Model):
         if self.client:
             return self.client
 
-        client_params: Dict[str, Any] = self._get_client_params()
+        client_params: dict[str, Any] = self._get_client_params()
         if self.http_client is not None:
             client_params["http_client"] = self.http_client
         self.client = OpenAIClient(**client_params)
@@ -108,7 +110,7 @@ class Cerebras(Model):
         if self.async_client:
             return self.async_client
 
-        client_params: Dict[str, Any] = self._get_client_params()
+        client_params: dict[str, Any] = self._get_client_params()
         if self.http_client:
             client_params["http_client"] = self.http_client
         else:
@@ -119,7 +121,7 @@ class Cerebras(Model):
         return AsyncOpenAIClient(**client_params)
 
     @property
-    def request_kwargs(self) -> Dict[str, Any]:
+    def request_kwargs(self) -> dict[str, Any]:
         """
         Returns keyword arguments for API requests.
 
@@ -163,9 +165,8 @@ class Cerebras(Model):
         if self.response_format["type"] == "json_schema" and "json_schema" in self.response_format:
             # Ensure json_schema has strict=True as required by Cerebras API-- Reference: https://arc.net/l/quote/tkifovqh
             schema = self.response_format["json_schema"]
-            if isinstance(schema, dict) and "schema" in schema:
-                if "strict" not in schema:
-                    schema["strict"] = True
+            if isinstance(schema, dict) and "schema" in schema and "strict" not in schema:
+                schema["strict"] = True
 
         request_params["response_format"] = self.response_format
 
@@ -175,7 +176,7 @@ class Cerebras(Model):
 
         return request_params
 
-    def invoke(self, messages: List[Message]) -> ChatCompletion:
+    def invoke(self, messages: list[Message]) -> ChatCompletion:
         """
         Send a chat completion request to the Cerebras API.
 
@@ -191,7 +192,7 @@ class Cerebras(Model):
             **self.request_kwargs,
         )
 
-    async def ainvoke(self, messages: List[Message]) -> ChatCompletion:
+    async def ainvoke(self, messages: list[Message]) -> ChatCompletion:
         """
         Sends an asynchronous chat completion request to the Cerebras API.
 
@@ -207,7 +208,7 @@ class Cerebras(Model):
             **self.request_kwargs,
         )
 
-    def invoke_stream(self, messages: List[Message]) -> Iterator[ChatCompletionChunk]:
+    def invoke_stream(self, messages: list[Message]) -> Iterator[ChatCompletionChunk]:
         """
         Send a streaming chat completion request to the Cerebras API.
 
@@ -224,7 +225,7 @@ class Cerebras(Model):
             **self.request_kwargs,
         )  # type: ignore
 
-    async def ainvoke_stream(self, messages: List[Message]) -> AsyncIterator[ChatCompletionChunk]:
+    async def ainvoke_stream(self, messages: list[Message]) -> AsyncIterator[ChatCompletionChunk]:
         """
         Sends an asynchronous streaming chat completion request to the Cerebras API.
 
@@ -243,7 +244,7 @@ class Cerebras(Model):
         async for chunk in async_stream:  # type: ignore
             yield chunk  # type
 
-    def _format_message(self, message: Message) -> Dict[str, Any]:
+    def _format_message(self, message: Message) -> dict[str, Any]:
         """
         Format a message into the format expected by the Cerebras API.
 
@@ -254,7 +255,7 @@ class Cerebras(Model):
             Dict[str, Any]: The formatted message.
         """
         # Basic message content
-        message_dict: Dict[str, Any] = {
+        message_dict: dict[str, Any] = {
             "role": message.role,
             "content": message.content if message.content is not None else "",
         }
@@ -332,7 +333,7 @@ class Cerebras(Model):
                     }
                     for tool_call in message.tool_calls
                 ]
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - tool call data may be malformed
                 log_warning(f"Error processing tool calls: {e}")
 
         # Add usage metrics
