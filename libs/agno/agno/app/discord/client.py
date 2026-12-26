@@ -1,4 +1,5 @@
 from os import getenv
+from textwrap import dedent
 from typing import Optional, Union
 
 import requests
@@ -7,11 +8,6 @@ from agno.agent.agent import Agent, RunResponse
 from agno.media import Audio, File, Image, Video
 from agno.team.team import Team, TeamRunResponse
 from agno.utils.log import log_info, log_warning
-
-from typing import List
-from agno.tools.function import UserInputField
-
-from textwrap import dedent
 
 try:
     import discord
@@ -23,7 +19,7 @@ except (ImportError, ModuleNotFoundError):
 class RequiresConfirmationView(discord.ui.View):
     def __init__(self):
         super().__init__()
-        self.value = None
+        self.value: Optional[bool] = None
 
     @discord.ui.button(label="Confirm", style=discord.ButtonStyle.primary)
     async def confirm(self, interaction: discord.Interaction, button: discord.ui.Button, ):
