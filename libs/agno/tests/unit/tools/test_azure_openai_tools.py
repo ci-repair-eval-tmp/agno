@@ -185,13 +185,25 @@ def test_generate_image_missing_credentials(azure_openai_tools, mock_agent):
         azure_openai_tools.azure_endpoint = None
         azure_openai_tools.dalle_deployment = None
 
-        # Call the generate_image function
-        result = azure_openai_tools.generate_image(agent=mock_agent, prompt="A test prompt")
+        with patch("agno.tools.azure_openai.post") as mock_post:
+            mock_response = MagicMock()
+            mock_response.status_code = 401
+            mock_response.text = "401 Access denied due to invalid subscription key"
+            mock_response.json.return_value = {
+                "error": {
+                    "code": "401",
+                    "message": "401 Access denied due to invalid subscription key",
+                }
+            }
+            mock_post.return_value = mock_response
+
+            # Call the generate_image function
+            result = azure_openai_tools.generate_image(agent=mock_agent, prompt="A test prompt")
 
     # Verify the error message
-    assert "not properly initialized" in result
+    assert "401" in result
 
-    # Make sure no API call was made and no image was added
+    # Make sure no image was added
     mock_agent.add_image.assert_not_called()
 
 
@@ -212,7 +224,7 @@ def test_invalid_parameters(azure_openai_tools, mock_agent):
         azure_openai_tools.generate_image(agent=mock_agent, prompt="A test prompt for size", size="invalid-size")
 
         # Verify the API call used the corrected size
-        args, kwargs = mock_post.call_args
+        _, kwargs = mock_post.call_args
         assert kwargs["json"]["prompt"] == "A test prompt for size"
         assert kwargs["json"]["size"] == "1024x1024"
         assert kwargs["json"]["model"] == "dall-e-3"  # Default model

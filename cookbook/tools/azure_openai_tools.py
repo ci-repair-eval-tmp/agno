@@ -67,7 +67,7 @@ if bool(getenv("OPENAI_API_KEY")):
             "Generate an image of a futuristic city with flying cars and tall skyscrapers",
             markdown=True,
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         print(f"Error in Example 1: {e}")
 else:
     print("Skipping Example 1: Missing required environment variables.")
@@ -108,7 +108,7 @@ if bool(getenv("AZURE_OPENAI_LLM_DEPLOYMENT")):
             "Generate an image of a serene Japanese garden with cherry blossoms",
             markdown=True,
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         print(f"Error in Example 2: {e}")
 
     print("\nRunning Example 3: Automatic parameter enforcement demo")
@@ -176,7 +176,7 @@ any invalid parameters to valid values, so your requests will still work."""
 
             # Verify the number of images generated
             print(f"Number of images generated: {len(response.images)}")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         print(f"Error in Example 3: {e}")
 else:
     print("\nSkipping Example 2 and 3: Missing required environment variables.")

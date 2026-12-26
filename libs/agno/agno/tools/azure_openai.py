@@ -1,5 +1,5 @@
 from os import getenv
-from typing import Any, Dict, Literal, Optional
+from typing import Any, Literal
 from uuid import uuid4
 
 from requests import post
@@ -25,10 +25,10 @@ class AzureOpenAITools(Toolkit):
 
     def __init__(
         self,
-        api_key: Optional[str] = None,
-        azure_endpoint: Optional[str] = None,
-        api_version: Optional[str] = None,
-        dalle_deployment: Optional[str] = None,
+        api_key: str | None = None,
+        azure_endpoint: str | None = None,
+        api_version: str | None = None,
+        dalle_deployment: str | None = None,
         dalle_model: str = "dall-e-3",
     ):
         super().__init__(name="azure_openai")
@@ -49,7 +49,12 @@ class AzureOpenAITools(Toolkit):
         self.dalle_model = dalle_model
 
         # Validate DALL-E parameters
-        if self.dalle_deployment and self.dalle_model in self.VALID_MODELS:
+        if (
+            self.api_key
+            and self.azure_endpoint
+            and self.dalle_deployment
+            and self.dalle_model in self.VALID_MODELS
+        ):
             # Create and store the base URL
             self.dalle_base_url = f"{self.azure_endpoint}/openai/deployments/{self.dalle_deployment}/images/generations?api-version={self.api_version}"
             # Register the DALL-E tool
@@ -58,7 +63,7 @@ class AzureOpenAITools(Toolkit):
         else:
             logger.error("Missing required DALL-E parameters or invalid model")
 
-    def _enforce_valid_dalle_parameters(self, params: Dict[str, Any]) -> Dict[str, Any]:
+    def _enforce_valid_dalle_parameters(self, params: dict[str, Any]) -> dict[str, Any]:
         """Enforce valid parameters by replacing invalid ones with defaults."""
         enforced = params.copy()
 
@@ -94,7 +99,7 @@ class AzureOpenAITools(Toolkit):
         agent: Agent,
         prompt: str,
         n: int = 1,
-        size: Optional[Literal["256x256", "512x512", "1024x1024", "1792x1024", "1024x1792"]] = "1024x1024",
+        size: Literal["256x256", "512x512", "1024x1024", "1792x1024", "1024x1792"] | None = "1024x1024",
         quality: Literal["standard", "hd"] = "standard",
         style: Literal["vivid", "natural"] = "vivid",
     ) -> str:
@@ -169,6 +174,6 @@ class AzureOpenAITools(Toolkit):
                 response_str += f"Image has been generated at the URL {image_url}\n"
             return response_str
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f"Failed to generate image: {e}")
             return f"Error: {e}"
