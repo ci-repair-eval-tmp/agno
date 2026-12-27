@@ -1,6 +1,9 @@
+from __future__ import annotations
+
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from os import getenv
-from typing import TYPE_CHECKING, Callable, List, Optional, Union
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from pydantic import BaseModel, Field
@@ -29,7 +32,7 @@ class AccuracyEvaluation:
     score: int
     reason: str
 
-    def print_eval(self, console: Optional["Console"] = None):
+    def print_eval(self, console: "Console | None" = None):
         from rich.box import ROUNDED
         from rich.console import Console
         from rich.markdown import Markdown
@@ -49,14 +52,14 @@ class AccuracyEvaluation:
         results_table.add_row("Prompt", self.prompt)
         results_table.add_row("Answer", self.answer)
         results_table.add_row("Expected Answer", self.expected_answer)
-        results_table.add_row("Accuracy Score", f"{str(self.score)}/10")
+        results_table.add_row("Accuracy Score", f"{self.score!s}/10")
         results_table.add_row("Accuracy Reason", Markdown(self.reason))
         console.print(results_table)
 
 
 @dataclass
 class AccuracyResult:
-    results: List[AccuracyEvaluation] = field(default_factory=list)
+    results: list[AccuracyEvaluation] = field(default_factory=list)
     avg_score: float = field(init=False)
     mean_score: float = field(init=False)
     min_score: float = field(init=False)
@@ -77,7 +80,7 @@ class AccuracyResult:
             self.max_score = max(_results)
             self.std_dev_score = statistics.stdev(_results) if len(_results) > 1 else 0
 
-    def print_summary(self, console: Optional["Console"] = None):
+    def print_summary(self, console: "Console | None" = None):
         from rich.box import ROUNDED
         from rich.console import Console
         from rich.table import Table
@@ -101,7 +104,7 @@ class AccuracyResult:
         summary_table.add_row("Standard Deviation", f"{self.std_dev_score:.2f}")
         console.print(summary_table)
 
-    def print_results(self, console: Optional["Console"] = None):
+    def print_results(self, console: "Console | None" = None):
         from rich.box import ROUNDED
         from rich.console import Console
         from rich.table import Table
@@ -121,7 +124,7 @@ class AccuracyResult:
             results_table.add_row("Prompt", result.prompt)
             results_table.add_row("Answer", result.answer)
             results_table.add_row("Expected Answer", result.expected_answer)
-            results_table.add_row("Accuracy Score", f"{str(result.score)}/10")
+            results_table.add_row("Accuracy Score", f"{result.score!s}/10")
             results_table.add_row("Accuracy Reason", result.reason)
         console.print(results_table)
 
@@ -133,34 +136,34 @@ class AccuracyEval:
     # Agent used in the evaluation
     agent: Agent
     # Prompt used in the evaluation
-    prompt: Union[str, Callable]
+    prompt: str | Callable
     # The agent's expected answer to the given prompt
-    expected_answer: Union[str, Callable]
+    expected_answer: str | Callable
 
     # Evaluation name
-    name: Optional[str] = None
+    name: str | None = None
     # Evaluation UUID
     eval_id: str = field(default_factory=lambda: str(uuid4()))
     # Number of iterations to run
     num_iterations: int = 1
     # Result of the evaluation
-    result: Optional[AccuracyResult] = None
+    result: AccuracyResult | None = None
 
     # Agent used to evaluate the answer
-    evaluator_agent: Optional[Agent] = None
+    evaluator_agent: Agent | None = None
     # Guidelines for the evaluator agent
-    evaluator_guidelines: Optional[List[str]] = None
+    evaluator_guidelines: list[str] | None = None
     # Additional context to the evaluator agent
-    evaluator_context: Optional[str] = None
+    evaluator_context: str | None = None
     # Used to build the evaluator agent if not provided
-    evaluator_model: Optional[Model] = None
+    evaluator_model: Model | None = None
 
     # Print summary of results
     print_summary: bool = False
     # Print detailed results
     print_results: bool = False
     # If set, results will be saved in the given file path
-    file_path_to_save_results: Optional[str] = None
+    file_path_to_save_results: str | None = None
     # Enable debug logs
     debug_mode: bool = getenv("AGNO_DEBUG", "false").lower() == "true"
     # Log the results to the Agno platform
@@ -255,7 +258,7 @@ Your evaluation should be objective, thorough, and well-reasoned. Provide specif
 
     def evaluate_answer(
         self, answer: str, evaluator_agent: Agent, eval_prompt: str, eval_expected_answer: str
-    ) -> Optional[AccuracyEvaluation]:
+    ) -> AccuracyEvaluation | None:
         """Orchestrate the evaluation process."""
         try:
             accuracy_agent_response = evaluator_agent.run(answer).content
@@ -268,7 +271,7 @@ Your evaluation should be objective, thorough, and well-reasoned. Provide specif
                 score=accuracy_agent_response.accuracy_score,
                 reason=accuracy_agent_response.accuracy_reason,
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.exception(f"Failed to evaluate accuracy: {e}")
             return None
 
@@ -277,7 +280,7 @@ Your evaluation should be objective, thorough, and well-reasoned. Provide specif
         *,
         print_summary: bool = True,
         print_results: bool = True,
-    ) -> Optional[AccuracyResult]:
+    ) -> AccuracyResult | None:
         from rich.console import Console
         from rich.live import Live
         from rich.status import Status
@@ -345,7 +348,7 @@ Your evaluation should be objective, thorough, and well-reasoned. Provide specif
         answer: str,
         print_summary: bool = True,
         print_results: bool = True,
-    ) -> Optional[AccuracyResult]:
+    ) -> AccuracyResult | None:
         """Run the evaluation logic against the given answer, instead of generating an answer with the Agent"""
         set_log_level_to_debug() if self.debug_mode else set_log_level_to_info()
 

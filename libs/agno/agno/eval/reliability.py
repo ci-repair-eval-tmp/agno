@@ -1,6 +1,8 @@
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 from os import getenv
-from typing import TYPE_CHECKING, List, Optional
+from typing import TYPE_CHECKING, Optional
 from uuid import uuid4
 
 if TYPE_CHECKING:
@@ -16,10 +18,10 @@ from agno.utils.log import logger
 @dataclass
 class ReliabilityResult:
     eval_status: str
-    failed_tool_calls: List[str]
-    passed_tool_calls: List[str]
+    failed_tool_calls: list[str]
+    passed_tool_calls: list[str]
 
-    def print_eval(self, console: Optional["Console"] = None):
+    def print_eval(self, console: Optional[Console] = None):
         from rich.console import Console
         from rich.table import Table
 
@@ -48,7 +50,7 @@ class ReliabilityEval:
     # Agent response
     agent_response: Optional[RunResponse] = None
     # Expected tool calls
-    expected_tool_calls: Optional[List[str]] = None
+    expected_tool_calls: Optional[list[str]] = None
     # Result of the evaluation
     result: Optional[ReliabilityResult] = None
 

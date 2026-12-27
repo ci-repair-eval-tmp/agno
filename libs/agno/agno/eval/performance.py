@@ -1,8 +1,11 @@
+from __future__ import annotations
+
 import gc
 import tracemalloc
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from os import getenv
-from typing import TYPE_CHECKING, Callable, List, Optional
+from typing import TYPE_CHECKING, Optional
 from uuid import uuid4
 
 from agno.eval.utils import store_result_in_file
@@ -22,7 +25,7 @@ class PerformanceResult:
     """
 
     # Run time performance in seconds
-    run_times: List[float] = field(default_factory=list)
+    run_times: list[float] = field(default_factory=list)
     avg_run_time: float = field(init=False)
     min_run_time: float = field(init=False)
     max_run_time: float = field(init=False)
@@ -31,7 +34,7 @@ class PerformanceResult:
     p95_run_time: float = field(init=False)
 
     # Memory performance in MiB
-    memory_usages: List[float] = field(default_factory=list)
+    memory_usages: list[float] = field(default_factory=list)
     avg_memory_usage: float = field(init=False)
     min_memory_usage: float = field(init=False)
     max_memory_usage: float = field(init=False)
@@ -46,7 +49,7 @@ class PerformanceResult:
         """Compute a variety of statistics for both runtime and memory usage."""
         import statistics
 
-        def safe_stats(data: List[float]):
+        def safe_stats(data: list[float]):
             """Compute stats for a non-empty list of floats."""
             data_sorted = sorted(data)  # ensure data is sorted for correct percentile
             avg = statistics.mean(data_sorted)
@@ -94,7 +97,7 @@ class PerformanceResult:
             self.median_memory_usage = 0
             self.p95_memory_usage = 0
 
-    def print_summary(self, console: Optional["Console"] = None):
+    def print_summary(self, console: Optional[Console] = None):
         """
         Prints a summary table of the computed stats.
         """
@@ -120,7 +123,7 @@ class PerformanceResult:
 
         console.print(perf_table)
 
-    def print_results(self, console: Optional["Console"] = None):
+    def print_results(self, console: Optional[Console] = None):
         """
         Prints individual run results in tabular form.
         """

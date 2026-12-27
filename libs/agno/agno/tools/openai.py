@@ -1,5 +1,7 @@
+from __future__ import annotations
+
 from os import getenv
-from typing import Literal, Optional
+from typing import Literal
 from uuid import uuid4
 
 from agno.agent import Agent
@@ -23,7 +25,7 @@ class OpenAITools(Toolkit):
 
     def __init__(
         self,
-        api_key: Optional[str] = None,
+        api_key: str | None = None,
         enable_transcription: bool = True,
         enable_image_generation: bool = True,
         enable_speech_generation: bool = True,
@@ -31,10 +33,10 @@ class OpenAITools(Toolkit):
         text_to_speech_voice: OpenAIVoice = "alloy",
         text_to_speech_model: OpenAITTSModel = "tts-1",
         text_to_speech_format: OpenAITTSFormat = "mp3",
-        image_model: Optional[str] = "dall-e-3",
-        image_quality: Optional[str] = None,
-        image_size: Optional[Literal["256x256", "512x512", "1024x1024", "1792x1024", "1024x1792"]] = None,
-        image_style: Optional[Literal["vivid", "natural"]] = None,
+        image_model: str | None = "dall-e-3",
+        image_quality: str | None = None,
+        image_size: Literal["256x256", "512x512", "1024x1024", "1792x1024", "1024x1792"] | None = None,
+        image_style: Literal["vivid", "natural"] | None = None,
         **kwargs,
     ):
         super().__init__(name="openai_tools", **kwargs)
@@ -67,14 +69,13 @@ class OpenAITools(Toolkit):
         """
         log_debug(f"Transcribing audio from {audio_path}")
         try:
-            audio_file = open(audio_path, "rb")
-
-            transcript = OpenAIClient().audio.transcriptions.create(
-                model=self.transcription_model,
-                file=audio_file,
-                response_format="text",
-            )
-        except Exception as e:  # type: ignore[return]
+            with open(audio_path, "rb") as audio_file:
+                transcript = OpenAIClient().audio.transcriptions.create(
+                    model=self.transcription_model,
+                    file=audio_file,
+                    response_format="text",
+                )
+        except Exception as e:  # type: ignore[return]  # noqa: BLE001
             log_error(f"Failed to transcribe audio: {str(e)}")
             return f"Failed to transcribe audio: {str(e)}"
 
@@ -126,13 +127,13 @@ class OpenAITools(Toolkit):
                 agent.add_image(
                     ImageArtifact(
                         id=media_id,
-                        content=image_base64.encode("utf-8"),
+                        content=image_base64.encode(),
                         mime_type="image/png",
                     )
                 )
                 return "Image generated successfully."
             return "Failed to generate image: No content received from API."
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_error(f"Failed to generate image using {self.image_model}: {e}")
             return f"Failed to generate image: {e}"
 
@@ -170,5 +171,5 @@ class OpenAITools(Toolkit):
                 )
             )
             return f"Speech generated successfully with ID: {media_id}"
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             return f"Failed to generate speech: {str(e)}"

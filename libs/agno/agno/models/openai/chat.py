@@ -1,3 +1,6 @@
+# ruff: noqa: BLE001, FA100, UP006, UP007, UP035, UP045
+from __future__ import annotations
+
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from os import getenv
