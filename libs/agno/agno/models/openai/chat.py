@@ -1,7 +1,8 @@
-from collections.abc import AsyncIterator
+# ruff: noqa: BLE001
+from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
 from os import getenv
-from typing import Any, Dict, Iterator, List, Optional, Union
+from typing import Any
 
 import httpx
 from pydantic import BaseModel
@@ -44,44 +45,44 @@ class OpenAIChat(Model):
     supports_native_structured_outputs: bool = True
 
     # Request parameters
-    store: Optional[bool] = None
-    reasoning_effort: Optional[str] = None
-    metadata: Optional[Dict[str, Any]] = None
-    frequency_penalty: Optional[float] = None
-    logit_bias: Optional[Any] = None
-    logprobs: Optional[bool] = None
-    top_logprobs: Optional[int] = None
-    max_tokens: Optional[int] = None
-    max_completion_tokens: Optional[int] = None
-    modalities: Optional[List[str]] = None  # "text" and/or "audio"
-    audio: Optional[Dict[str, Any]] = (
+    store: bool | None = None
+    reasoning_effort: str | None = None
+    metadata: dict[str, Any] | None = None
+    frequency_penalty: float | None = None
+    logit_bias: Any | None = None
+    logprobs: bool | None = None
+    top_logprobs: int | None = None
+    max_tokens: int | None = None
+    max_completion_tokens: int | None = None
+    modalities: list[str] | None = None  # "text" and/or "audio"
+    audio: dict[str, Any] | None = (
         None  # E.g. {"voice": "alloy", "format": "wav"}. `format` must be one of `wav`, `mp3`, `flac`, `opus`, or `pcm16`. `voice` must be one of `ash`, `ballad`, `coral`, `sage`, `verse`, `alloy`, `echo`, and `shimmer`.
     )
-    presence_penalty: Optional[float] = None
-    response_format: Optional[Any] = None
-    seed: Optional[int] = None
-    stop: Optional[Union[str, List[str]]] = None
-    temperature: Optional[float] = None
-    user: Optional[str] = None
-    top_p: Optional[float] = None
-    extra_headers: Optional[Any] = None
-    extra_query: Optional[Any] = None
-    request_params: Optional[Dict[str, Any]] = None
+    presence_penalty: float | None = None
+    response_format: Any | None = None
+    seed: int | None = None
+    stop: str | list[str] | None = None
+    temperature: float | None = None
+    user: str | None = None
+    top_p: float | None = None
+    extra_headers: Any | None = None
+    extra_query: Any | None = None
+    request_params: dict[str, Any] | None = None
 
     # Client parameters
-    api_key: Optional[str] = None
-    organization: Optional[str] = None
-    base_url: Optional[Union[str, httpx.URL]] = None
-    timeout: Optional[float] = None
-    max_retries: Optional[int] = None
-    default_headers: Optional[Any] = None
-    default_query: Optional[Any] = None
-    http_client: Optional[httpx.Client] = None
-    client_params: Optional[Dict[str, Any]] = None
+    api_key: str | None = None
+    organization: str | None = None
+    base_url: str | httpx.URL | None = None
+    timeout: float | None = None
+    max_retries: int | None = None
+    default_headers: Any | None = None
+    default_query: Any | None = None
+    http_client: httpx.Client | None = None
+    client_params: dict[str, Any] | None = None
 
     # OpenAI clients
-    client: Optional[OpenAIClient] = None
-    async_client: Optional[AsyncOpenAIClient] = None
+    client: OpenAIClient | None = None
+    async_client: AsyncOpenAIClient | None = None
 
     # Internal parameters. Not used for API requests
     # Whether to use the structured outputs with this Model.
@@ -96,7 +97,7 @@ class OpenAIChat(Model):
         "model": "assistant",
     }
 
-    def _get_client_params(self) -> Dict[str, Any]:
+    def _get_client_params(self) -> dict[str, Any]:
         # Fetch API key from env if not already set
         if not self.api_key:
             self.api_key = getenv("OPENAI_API_KEY")
@@ -132,7 +133,7 @@ class OpenAIChat(Model):
         if self.client:
             return self.client
 
-        client_params: Dict[str, Any] = self._get_client_params()
+        client_params: dict[str, Any] = self._get_client_params()
         if self.http_client is not None:
             client_params["http_client"] = self.http_client
         self.client = OpenAIClient(**client_params)
@@ -148,7 +149,7 @@ class OpenAIChat(Model):
         if self.async_client:
             return self.async_client
 
-        client_params: Dict[str, Any] = self._get_client_params()
+        client_params: dict[str, Any] = self._get_client_params()
         if self.http_client:
             client_params["http_client"] = self.http_client
         else:
@@ -159,7 +160,7 @@ class OpenAIChat(Model):
         return AsyncOpenAIClient(**client_params)
 
     @property
-    def request_kwargs(self) -> Dict[str, Any]:
+    def request_kwargs(self) -> dict[str, Any]:
         """
         Returns keyword arguments for API requests.
 
@@ -205,7 +206,7 @@ class OpenAIChat(Model):
             request_params.update(self.request_params)
         return request_params
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """
         Convert the model to a dictionary.
 
@@ -246,7 +247,7 @@ class OpenAIChat(Model):
         cleaned_dict = {k: v for k, v in model_dict.items() if v is not None}
         return cleaned_dict
 
-    def _format_message(self, message: Message) -> Dict[str, Any]:
+    def _format_message(self, message: Message) -> dict[str, Any]:
         """
         Format a message into the format expected by OpenAI.
 
@@ -256,7 +257,7 @@ class OpenAIChat(Model):
         Returns:
             Dict[str, Any]: The formatted message.
         """
-        message_dict: Dict[str, Any] = {
+        message_dict: dict[str, Any] = {
             "role": self.role_map[message.role],
             "content": message.content,
             "name": message.name,
@@ -267,18 +268,18 @@ class OpenAIChat(Model):
 
         # Ignore non-string message content
         # because we assume that the images/audio are already added to the message
-        if (message.images is not None and len(message.images) > 0) or (
-            message.audio is not None and len(message.audio) > 0
-        ):
-            # Ignore non-string message content
-            # because we assume that the images/audio are already added to the message
-            if isinstance(message.content, str):
-                message_dict["content"] = [{"type": "text", "text": message.content}]
-                if message.images is not None:
-                    message_dict["content"].extend(images_to_message(images=message.images))
+        # Ignore non-string message content
+        # because we assume that the images/audio are already added to the message
+        if (
+            (message.images is not None and len(message.images) > 0)
+            or (message.audio is not None and len(message.audio) > 0)
+        ) and isinstance(message.content, str):
+            message_dict["content"] = [{"type": "text", "text": message.content}]
+            if message.images is not None:
+                message_dict["content"].extend(images_to_message(images=message.images))
 
-                if message.audio is not None:
-                    message_dict["content"].extend(audio_to_message(audio=message.audio))
+            if message.audio is not None:
+                message_dict["content"].extend(audio_to_message(audio=message.audio))
 
         if message.audio_output is not None:
             message_dict["content"] = None
@@ -311,7 +312,7 @@ class OpenAIChat(Model):
 
         return message_dict
 
-    def invoke(self, messages: List[Message]) -> Union[ChatCompletion, ParsedChatCompletion]:
+    def invoke(self, messages: list[Message]) -> ChatCompletion | ParsedChatCompletion:
         """
         Send a chat completion request to the OpenAI API.
 
@@ -376,7 +377,7 @@ class OpenAIChat(Model):
             log_error(f"Error from OpenAI API: {e}")
             raise ModelProviderError(message=str(e), model_name=self.name, model_id=self.id) from e
 
-    async def ainvoke(self, messages: List[Message]) -> Union[ChatCompletion, ParsedChatCompletion]:
+    async def ainvoke(self, messages: list[Message]) -> ChatCompletion | ParsedChatCompletion:
         """
         Sends an asynchronous chat completion request to the OpenAI API.
 
@@ -439,7 +440,7 @@ class OpenAIChat(Model):
             log_error(f"Error from OpenAI API: {e}")
             raise ModelProviderError(message=str(e), model_name=self.name, model_id=self.id) from e
 
-    def invoke_stream(self, messages: List[Message]) -> Iterator[ChatCompletionChunk]:
+    def invoke_stream(self, messages: list[Message]) -> Iterator[ChatCompletionChunk]:
         """
         Send a streaming chat completion request to the OpenAI API.
 
@@ -496,7 +497,7 @@ class OpenAIChat(Model):
             log_error(f"Error from OpenAI API: {e}")
             raise ModelProviderError(message=str(e), model_name=self.name, model_id=self.id) from e
 
-    async def ainvoke_stream(self, messages: List[Message]) -> AsyncIterator[ChatCompletionChunk]:
+    async def ainvoke_stream(self, messages: list[Message]) -> AsyncIterator[ChatCompletionChunk]:
         """
         Sends an asynchronous streaming chat completion request to the OpenAI API.
 
@@ -557,7 +558,7 @@ class OpenAIChat(Model):
 
     # Override base method
     @staticmethod
-    def parse_tool_calls(tool_calls_data: List[ChoiceDeltaToolCall]) -> List[Dict[str, Any]]:
+    def parse_tool_calls(tool_calls_data: list[ChoiceDeltaToolCall]) -> list[dict[str, Any]]:
         """
         Build tool calls from streamed tool call data.
 
@@ -567,7 +568,7 @@ class OpenAIChat(Model):
         Returns:
             List[Dict[str, Any]]: The built tool calls.
         """
-        tool_calls: List[Dict[str, Any]] = []
+        tool_calls: list[dict[str, Any]] = []
         for _tool_call in tool_calls_data:
             _index = _tool_call.index or 0
             _tool_call_id = _tool_call.id
@@ -596,7 +597,7 @@ class OpenAIChat(Model):
                     tool_call_entry["type"] = _tool_call_type
         return tool_calls
 
-    def parse_provider_response(self, response: Union[ChatCompletion, ParsedChatCompletion]) -> ModelResponse:
+    def parse_provider_response(self, response: ChatCompletion | ParsedChatCompletion) -> ModelResponse:
         """
         Parse the OpenAI response into a ModelResponse.
 
@@ -647,7 +648,7 @@ class OpenAIChat(Model):
                 log_warning(f"Error processing tool calls: {e}")
 
         # Add audio transcript to content if available
-        response_audio: Optional[ChatCompletionAudio] = response_message.audio
+        response_audio: ChatCompletionAudio | None = response_message.audio
         if response_audio and response_audio.transcript and not model_response.content:
             model_response.content = response_audio.transcript
 

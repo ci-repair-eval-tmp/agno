@@ -1,7 +1,9 @@
-from collections.abc import AsyncIterator
+from __future__ import annotations
+
+from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
 from os import getenv
-from typing import Any, Dict, Iterator, List, Optional, Union
+from typing import Any
 
 import httpx
 from pydantic import BaseModel
@@ -40,31 +42,31 @@ class Llama(Model):
     supports_json_schema_outputs: bool = True
 
     # Request parameters
-    max_completion_tokens: Optional[int] = None
-    repetition_penalty: Optional[float] = None
-    temperature: Optional[float] = None
-    top_p: Optional[float] = None
-    top_k: Optional[int] = None
-    extra_headers: Optional[Any] = None
-    extra_query: Optional[Any] = None
-    extra_body: Optional[Any] = None
-    request_params: Optional[Dict[str, Any]] = None
+    max_completion_tokens: int | None = None
+    repetition_penalty: float | None = None
+    temperature: float | None = None
+    top_p: float | None = None
+    top_k: int | None = None
+    extra_headers: Any | None = None
+    extra_query: Any | None = None
+    extra_body: Any | None = None
+    request_params: dict[str, Any] | None = None
 
     # Client parameters
-    api_key: Optional[str] = None
-    base_url: Optional[Union[str, httpx.URL]] = None
-    timeout: Optional[float] = None
-    max_retries: Optional[int] = None
-    default_headers: Optional[Any] = None
-    default_query: Optional[Any] = None
-    http_client: Optional[httpx.Client] = None
-    client_params: Optional[Dict[str, Any]] = None
+    api_key: str | None = None
+    base_url: str | httpx.URL | None = None
+    timeout: float | None = None
+    max_retries: int | None = None
+    default_headers: Any | None = None
+    default_query: Any | None = None
+    http_client: httpx.Client | None = None
+    client_params: dict[str, Any] | None = None
 
     # OpenAI clients
-    client: Optional[LlamaAPIClient] = None
-    async_client: Optional[AsyncLlamaAPIClient] = None
+    client: LlamaAPIClient | None = None
+    async_client: AsyncLlamaAPIClient | None = None
 
-    def _get_client_params(self) -> Dict[str, Any]:
+    def _get_client_params(self) -> dict[str, Any]:
         # Fetch API key from env if not already set
         if not self.api_key:
             self.api_key = getenv("LLAMA_API_KEY")
@@ -99,7 +101,7 @@ class Llama(Model):
         if self.client:
             return self.client
 
-        client_params: Dict[str, Any] = self._get_client_params()
+        client_params: dict[str, Any] = self._get_client_params()
         if self.http_client is not None:
             client_params["http_client"] = self.http_client
         self.client = LlamaAPIClient(**client_params)
@@ -115,7 +117,7 @@ class Llama(Model):
         if self.async_client:
             return self.async_client
 
-        client_params: Dict[str, Any] = self._get_client_params()
+        client_params: dict[str, Any] = self._get_client_params()
         if self.http_client:
             client_params["http_client"] = self.http_client
         else:
@@ -126,7 +128,7 @@ class Llama(Model):
         return AsyncLlamaAPIClient(**client_params)
 
     @property
-    def request_kwargs(self) -> Dict[str, Any]:
+    def request_kwargs(self) -> dict[str, Any]:
         """
         Returns keyword arguments for API requests.
 
@@ -169,7 +171,7 @@ class Llama(Model):
 
         return request_params
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """
         Convert the model to a dictionary.
 
@@ -195,7 +197,7 @@ class Llama(Model):
         cleaned_dict = {k: v for k, v in model_dict.items() if v is not None}
         return cleaned_dict
 
-    def invoke(self, messages: List[Message]) -> CreateChatCompletionResponse:
+    def invoke(self, messages: list[Message]) -> CreateChatCompletionResponse:
         """
         Send a chat completion request to the Llama API.
 
@@ -211,7 +213,7 @@ class Llama(Model):
             **self.request_kwargs,
         )
 
-    async def ainvoke(self, messages: List[Message]) -> CreateChatCompletionResponse:
+    async def ainvoke(self, messages: list[Message]) -> CreateChatCompletionResponse:
         """
         Sends an asynchronous chat completion request to the Llama API.
 
@@ -228,7 +230,7 @@ class Llama(Model):
             **self.request_kwargs,
         )
 
-    def invoke_stream(self, messages: List[Message]) -> Iterator[CreateChatCompletionResponseStreamChunk]:
+    def invoke_stream(self, messages: list[Message]) -> Iterator[CreateChatCompletionResponseStreamChunk]:
         """
         Send a streaming chat completion request to the Llama API.
 
@@ -246,11 +248,11 @@ class Llama(Model):
                 stream=True,
                 **self.request_kwargs,
             )  # type: ignore
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_error(f"Error from Llama API: {e}")
             raise ModelProviderError(message=str(e), model_name=self.name, model_id=self.id) from e
 
-    async def ainvoke_stream(self, messages: List[Message]) -> AsyncIterator[CreateChatCompletionResponseStreamChunk]:
+    async def ainvoke_stream(self, messages: list[Message]) -> AsyncIterator[CreateChatCompletionResponseStreamChunk]:
         """
         Sends an asynchronous streaming chat completion request to the Llama API.
 
@@ -270,12 +272,12 @@ class Llama(Model):
             )
             async for chunk in async_stream:  # type: ignore
                 yield chunk  # type: ignore
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_error(f"Error from Llama API: {e}")
             raise ModelProviderError(message=str(e), model_name=self.name, model_id=self.id) from e
 
     @staticmethod
-    def parse_tool_calls(tool_calls_data: List[EventDeltaToolCallDeltaFunction]) -> List[Dict[str, Any]]:
+    def parse_tool_calls(tool_calls_data: list[EventDeltaToolCallDeltaFunction]) -> list[dict[str, Any]]:
         """
         Parse the tool calls from the Llama API.
 
@@ -285,11 +287,11 @@ class Llama(Model):
         Returns:
             List[Dict[str, Any]]: The parsed tool calls.
         """
-        tool_calls: List[Dict[str, Any]] = []
+        tool_calls: list[dict[str, Any]] = []
 
-        _tool_call_id: Optional[str] = None
-        _function_name_parts: List[str] = []
-        _function_arguments_parts: List[str] = []
+        _tool_call_id: str | None = None
+        _function_name_parts: list[str] = []
+        _function_arguments_parts: list[str] = []
 
         def _create_tool_call():
             nonlocal _tool_call_id
@@ -352,7 +354,7 @@ class Llama(Model):
                 parsed_object = response_message.content  # type: ignore
                 if parsed_object is not None:
                     model_response.parsed = parsed_object
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_warning(f"Error retrieving structured outputs: {e}")
 
         # Add role
@@ -385,7 +387,7 @@ class Llama(Model):
                         }
                     )
 
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 log_warning(f"Error processing tool calls: {e}")
 
         # Add metrics from the metrics list

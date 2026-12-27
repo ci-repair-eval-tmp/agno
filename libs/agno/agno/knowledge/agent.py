@@ -1,5 +1,6 @@
 import asyncio
-from typing import Any, AsyncIterator, Dict, Iterator, List, Optional
+from collections.abc import AsyncIterator, Iterator
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -15,13 +16,13 @@ class AgentKnowledge(BaseModel):
     """Base class for Agent knowledge"""
 
     # Reader for reading documents from files, pdfs, urls, etc.
-    reader: Optional[Reader] = None
+    reader: Reader | None = None
     # Vector db for storing knowledge
-    vector_db: Optional[VectorDb] = None
+    vector_db: VectorDb | None = None
     # Number of relevant documents to return on search
     num_documents: int = 5
     # Number of documents to optimize the vector db on
-    optimize_on: Optional[int] = 1000
+    optimize_on: int | None = 1000
 
     chunking_strategy: ChunkingStrategy = Field(default_factory=FixedSizeChunking)
 
@@ -34,22 +35,22 @@ class AgentKnowledge(BaseModel):
         return self
 
     @property
-    def document_lists(self) -> Iterator[List[Document]]:
+    def document_lists(self) -> Iterator[list[Document]]:
         """Iterator that yields lists of documents in the knowledge base
         Each object yielded by the iterator is a list of documents.
         """
         raise NotImplementedError
 
     @property
-    def async_document_lists(self) -> AsyncIterator[List[Document]]:
+    def async_document_lists(self) -> AsyncIterator[list[Document]]:
         """Iterator that yields lists of documents in the knowledge base
         Each object yielded by the iterator is a list of documents.
         """
         raise NotImplementedError
 
     def search(
-        self, query: str, num_documents: Optional[int] = None, filters: Optional[Dict[str, Any]] = None
-    ) -> List[Document]:
+        self, query: str, num_documents: int | None = None, filters: dict[str, Any] | None = None
+    ) -> list[Document]:
         """Returns relevant documents matching a query"""
         try:
             if self.vector_db is None:
@@ -59,13 +60,13 @@ class AgentKnowledge(BaseModel):
             _num_documents = num_documents or self.num_documents
             log_debug(f"Getting {_num_documents} relevant documents for query: {query}")
             return self.vector_db.search(query=query, limit=_num_documents, filters=filters)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f"Error searching for documents: {e}")
             return []
 
     async def async_search(
-        self, query: str, num_documents: Optional[int] = None, filters: Optional[Dict[str, Any]] = None
-    ) -> List[Document]:
+        self, query: str, num_documents: int | None = None, filters: dict[str, Any] | None = None
+    ) -> list[Document]:
         """Returns relevant documents matching a query"""
         try:
             if self.vector_db is None:
@@ -79,7 +80,7 @@ class AgentKnowledge(BaseModel):
             except NotImplementedError:
                 logger.info("Vector db does not support async search")
                 return self.search(query=query, num_documents=_num_documents, filters=filters)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f"Error searching for documents: {e}")
             return []
 
@@ -88,7 +89,7 @@ class AgentKnowledge(BaseModel):
         recreate: bool = False,
         upsert: bool = False,
         skip_existing: bool = True,
-        filters: Optional[Dict[str, Any]] = None,
+        filters: dict[str, Any] | None = None,
     ) -> None:
         """Load the knowledge base to the vector db
 
@@ -139,7 +140,7 @@ class AgentKnowledge(BaseModel):
         recreate: bool = False,
         upsert: bool = False,
         skip_existing: bool = True,
-        filters: Optional[Dict[str, Any]] = None,
+        filters: dict[str, Any] | None = None,
     ) -> None:
         """Load the knowledge base to the vector db
 
@@ -186,10 +187,10 @@ class AgentKnowledge(BaseModel):
 
     def load_documents(
         self,
-        documents: List[Document],
+        documents: list[Document],
         upsert: bool = False,
         skip_existing: bool = True,
-        filters: Optional[Dict[str, Any]] = None,
+        filters: dict[str, Any] | None = None,
     ) -> None:
         """Load documents to the knowledge base
 
@@ -229,10 +230,10 @@ class AgentKnowledge(BaseModel):
 
     async def async_load_documents(
         self,
-        documents: List[Document],
+        documents: list[Document],
         upsert: bool = False,
         skip_existing: bool = True,
-        filters: Optional[Dict[str, Any]] = None,
+        filters: dict[str, Any] | None = None,
     ) -> None:
         """Load documents to the knowledge base
 
@@ -298,7 +299,7 @@ class AgentKnowledge(BaseModel):
         document: Document,
         upsert: bool = False,
         skip_existing: bool = True,
-        filters: Optional[Dict[str, Any]] = None,
+        filters: dict[str, Any] | None = None,
     ) -> None:
         """Load a document to the knowledge base
 
@@ -315,7 +316,7 @@ class AgentKnowledge(BaseModel):
         document: Document,
         upsert: bool = False,
         skip_existing: bool = True,
-        filters: Optional[Dict[str, Any]] = None,
+        filters: dict[str, Any] | None = None,
     ) -> None:
         """Load a document to the knowledge base
 
@@ -331,10 +332,10 @@ class AgentKnowledge(BaseModel):
 
     def load_dict(
         self,
-        document: Dict[str, Any],
+        document: dict[str, Any],
         upsert: bool = False,
         skip_existing: bool = True,
-        filters: Optional[Dict[str, Any]] = None,
+        filters: dict[str, Any] | None = None,
     ) -> None:
         """Load a dictionary representation of a document to the knowledge base
 
@@ -349,7 +350,7 @@ class AgentKnowledge(BaseModel):
         )
 
     def load_json(
-        self, document: str, upsert: bool = False, skip_existing: bool = True, filters: Optional[Dict[str, Any]] = None
+        self, document: str, upsert: bool = False, skip_existing: bool = True, filters: dict[str, Any] | None = None
     ) -> None:
         """Load a json representation of a document to the knowledge base
 
@@ -364,7 +365,7 @@ class AgentKnowledge(BaseModel):
         )
 
     def load_text(
-        self, text: str, upsert: bool = False, skip_existing: bool = True, filters: Optional[Dict[str, Any]] = None
+        self, text: str, upsert: bool = False, skip_existing: bool = True, filters: dict[str, Any] | None = None
     ) -> None:
         """Load a text to the knowledge base
 

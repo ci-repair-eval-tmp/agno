@@ -1,5 +1,8 @@
+from __future__ import annotations
+
 from collections import OrderedDict
-from typing import Any, Callable, Dict, List, Optional
+from collections.abc import Callable
+from typing import Any
 
 from agno.tools.function import Function
 from agno.utils.log import log_debug, logger
@@ -9,14 +12,14 @@ class Toolkit:
     def __init__(
         self,
         name: str = "toolkit",
-        tools: List[Callable] = [],
-        instructions: Optional[str] = None,
+        tools: list[Callable] = [],
+        instructions: str | None = None,
         add_instructions: bool = False,
-        include_tools: Optional[list[str]] = None,
-        exclude_tools: Optional[list[str]] = None,
+        include_tools: list[str] | None = None,
+        exclude_tools: list[str] | None = None,
         cache_results: bool = False,
         cache_ttl: int = 3600,
-        cache_dir: Optional[str] = None,
+        cache_dir: str | None = None,
         auto_register: bool = True,
     ):
         """Initialize a new Toolkit.
@@ -34,9 +37,9 @@ class Toolkit:
             auto_register (bool): Whether to automatically register all methods in the class.
         """
         self.name: str = name
-        self.tools: List[Callable] = tools
-        self.functions: Dict[str, Function] = OrderedDict()
-        self.instructions: Optional[str] = instructions
+        self.tools: list[Callable] = tools
+        self.functions: dict[str, Function] = OrderedDict()
+        self.instructions: str | None = instructions
         self.add_instructions: bool = add_instructions
 
         self._check_tools_filters(
@@ -48,7 +51,7 @@ class Toolkit:
 
         self.cache_results: bool = cache_results
         self.cache_ttl: int = cache_ttl
-        self.cache_dir: Optional[str] = cache_dir
+        self.cache_dir: str | None = cache_dir
 
         # Automatically register all methods if auto_register is True
         if auto_register and self.tools:
@@ -56,9 +59,9 @@ class Toolkit:
 
     def _check_tools_filters(
         self,
-        available_tools: List[str],
-        include_tools: Optional[list[str]] = None,
-        exclude_tools: Optional[list[str]] = None,
+        available_tools: list[str],
+        include_tools: list[str] | None = None,
+        exclude_tools: list[str] | None = None,
     ) -> None:
         """Check if `include_tools` and `exclude_tools` are valid"""
         if include_tools or exclude_tools:
@@ -77,7 +80,7 @@ class Toolkit:
         for tool in self.tools:
             self.register(tool)
 
-    def register(self, function: Callable[..., Any], sanitize_arguments: bool = True, name: Optional[str] = None):
+    def register(self, function: Callable[..., Any], sanitize_arguments: bool = True, name: str | None = None):
         """Register a function with the toolkit.
 
         Args:
@@ -105,7 +108,7 @@ class Toolkit:
             )
             self.functions[f.name] = f
             log_debug(f"Function: {f.name} registered with {self.name}")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.warning(f"Failed to create Function for: {function.__name__}")
             raise e
 

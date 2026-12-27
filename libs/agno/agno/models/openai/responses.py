@@ -1,6 +1,9 @@
+from __future__ import annotations
+
 import time
+from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
-from typing import Any, AsyncIterator, Dict, Iterator, List, Optional, Tuple, Union
+from typing import Any
 
 import httpx
 from pydantic import BaseModel
@@ -34,36 +37,36 @@ class OpenAIResponses(Model):
     supports_native_structured_outputs: bool = True
 
     # Request parameters
-    include: Optional[List[str]] = None
-    max_output_tokens: Optional[int] = None
-    metadata: Optional[Dict[str, Any]] = None
-    parallel_tool_calls: Optional[bool] = None
-    reasoning: Optional[Dict[str, Any]] = None
-    store: Optional[bool] = None
-    temperature: Optional[float] = None
-    top_p: Optional[float] = None
-    truncation: Optional[str] = None
-    user: Optional[str] = None
-    response_format: Optional[Any] = None
-    request_params: Optional[Dict[str, Any]] = None
+    include: list[str] | None = None
+    max_output_tokens: int | None = None
+    metadata: dict[str, Any] | None = None
+    parallel_tool_calls: bool | None = None
+    reasoning: dict[str, Any] | None = None
+    store: bool | None = None
+    temperature: float | None = None
+    top_p: float | None = None
+    truncation: str | None = None
+    user: str | None = None
+    response_format: Any | None = None
+    request_params: dict[str, Any] | None = None
 
     # Client parameters
-    api_key: Optional[str] = None
-    organization: Optional[str] = None
-    base_url: Optional[Union[str, httpx.URL]] = None
-    timeout: Optional[float] = None
-    max_retries: Optional[int] = None
-    default_headers: Optional[Dict[str, str]] = None
-    default_query: Optional[Dict[str, str]] = None
-    http_client: Optional[httpx.Client] = None
-    client_params: Optional[Dict[str, Any]] = None
+    api_key: str | None = None
+    organization: str | None = None
+    base_url: str | httpx.URL | None = None
+    timeout: float | None = None
+    max_retries: int | None = None
+    default_headers: dict[str, str] | None = None
+    default_query: dict[str, str] | None = None
+    http_client: httpx.Client | None = None
+    client_params: dict[str, Any] | None = None
 
     # Parameters affecting built-in tools
     vector_store_name: str = "knowledge_base"
 
     # OpenAI clients
-    client: Optional[OpenAI] = None
-    async_client: Optional[AsyncOpenAI] = None
+    client: OpenAI | None = None
+    async_client: AsyncOpenAI | None = None
 
     # Internal parameters. Not used for API requests
     # Whether to use the structured outputs with this Model.
@@ -77,7 +80,7 @@ class OpenAIResponses(Model):
         "tool": "tool",
     }
 
-    def _get_client_params(self) -> Dict[str, Any]:
+    def _get_client_params(self) -> dict[str, Any]:
         """
         Get client parameters for API requests.
 
@@ -122,7 +125,7 @@ class OpenAIResponses(Model):
         if self.client:
             return self.client
 
-        client_params: Dict[str, Any] = self._get_client_params()
+        client_params: dict[str, Any] = self._get_client_params()
         if self.http_client is not None:
             client_params["http_client"] = self.http_client
 
@@ -139,7 +142,7 @@ class OpenAIResponses(Model):
         if self.async_client:
             return self.async_client
 
-        client_params: Dict[str, Any] = self._get_client_params()
+        client_params: dict[str, Any] = self._get_client_params()
         if self.http_client:
             client_params["http_client"] = self.http_client
         else:
@@ -151,7 +154,7 @@ class OpenAIResponses(Model):
         self.async_client = AsyncOpenAI(**client_params)
         return self.async_client
 
-    def get_request_params(self, messages: List[Message]) -> Dict[str, Any]:
+    def get_request_params(self, messages: list[Message]) -> dict[str, Any]:
         """
         Returns keyword arguments for API requests.
 
@@ -159,7 +162,7 @@ class OpenAIResponses(Model):
             Dict[str, Any]: A dictionary of keyword arguments for API requests.
         """
         # Define base request parameters
-        base_params: Dict[str, Any] = {
+        base_params: dict[str, Any] = {
             "include": self.include,
             "max_output_tokens": self.max_output_tokens,
             "metadata": self.metadata,
@@ -191,7 +194,7 @@ class OpenAIResponses(Model):
                 base_params["text"] = {"format": {"type": "json_object"}}
 
         # Filter out None values
-        request_params: Dict[str, Any] = {k: v for k, v in base_params.items() if v is not None}
+        request_params: dict[str, Any] = {k: v for k, v in base_params.items() if v is not None}
 
         if self._tools:
             request_params["tools"] = self._format_tool_params(messages=messages)
@@ -224,7 +227,7 @@ class OpenAIResponses(Model):
             request_params.update(self.request_params)
         return request_params
 
-    def _upload_file(self, file: File) -> Optional[str]:
+    def _upload_file(self, file: File) -> str | None:
         """Upload a file to the OpenAI vector database."""
 
         if file.url is not None:
@@ -259,7 +262,7 @@ class OpenAIResponses(Model):
 
         return None
 
-    def _create_vector_store(self, file_ids: List[str]) -> str:
+    def _create_vector_store(self, file_ids: list[str]) -> str:
         """Create a vector store for the files."""
         vector_store = self.get_client().vector_stores.create(name=self.vector_store_name)
         for file_id in file_ids:
@@ -280,7 +283,7 @@ class OpenAIResponses(Model):
             time.sleep(1)
         return vector_store.id
 
-    def _format_tool_params(self, messages: List[Message]) -> List[Dict[str, Any]]:
+    def _format_tool_params(self, messages: list[Message]) -> list[dict[str, Any]]:
         """Format the tool parameters for the OpenAI Responses API."""
         formatted_tools = []
         if self._tools:
@@ -315,7 +318,7 @@ class OpenAIResponses(Model):
 
         return formatted_tools
 
-    def _format_messages(self, messages: List[Message]) -> List[Dict[str, Any]]:
+    def _format_messages(self, messages: list[Message]) -> list[dict[str, Any]]:
         """
         Format a message into the format expected by OpenAI.
 
@@ -325,10 +328,10 @@ class OpenAIResponses(Model):
         Returns:
             Dict[str, Any]: The formatted message.
         """
-        formatted_messages: List[Dict[str, Any]] = []
+        formatted_messages: list[dict[str, Any]] = []
         for message in messages:
             if message.role in ["user", "system"]:
-                message_dict: Dict[str, Any] = {
+                message_dict: dict[str, Any] = {
                     "role": self.role_map[message.role],
                     "content": message.content,
                 }
@@ -336,13 +339,9 @@ class OpenAIResponses(Model):
 
                 # Ignore non-string message content
                 # because we assume that the images/audio are already added to the message
-                if message.images is not None and len(message.images) > 0:
-                    # Ignore non-string message content
-                    # because we assume that the images/audio are already added to the message
-                    if isinstance(message.content, str):
-                        message_dict["content"] = [{"type": "input_text", "text": message.content}]
-                        if message.images is not None:
-                            message_dict["content"].extend(images_to_message(images=message.images))
+                if message.images is not None and len(message.images) > 0 and isinstance(message.content, str):
+                    message_dict["content"] = [{"type": "input_text", "text": message.content}]
+                    message_dict["content"].extend(images_to_message(images=message.images))
 
                 if message.audio is not None and len(message.audio) > 0:
                     log_warning("Audio input is currently unsupported.")
@@ -380,7 +379,7 @@ class OpenAIResponses(Model):
                     )
         return formatted_messages
 
-    def invoke(self, messages: List[Message]) -> Response:
+    def invoke(self, messages: list[Message]) -> Response:
         """
         Send a request to the OpenAI Responses API.
 
@@ -429,11 +428,11 @@ class OpenAIResponses(Model):
                 model_name=self.name,
                 model_id=self.id,
             ) from e
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_error(f"Error from OpenAI API: {e}")
             raise ModelProviderError(message=str(e), model_name=self.name, model_id=self.id) from e
 
-    async def ainvoke(self, messages: List[Message]) -> Response:
+    async def ainvoke(self, messages: list[Message]) -> Response:
         """
         Sends an asynchronous request to the OpenAI Responses API.
 
@@ -482,11 +481,11 @@ class OpenAIResponses(Model):
                 model_name=self.name,
                 model_id=self.id,
             ) from e
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_error(f"Error from OpenAI API: {e}")
             raise ModelProviderError(message=str(e), model_name=self.name, model_id=self.id) from e
 
-    def invoke_stream(self, messages: List[Message]) -> Iterator[ResponseStreamEvent]:
+    def invoke_stream(self, messages: list[Message]) -> Iterator[ResponseStreamEvent]:
         """
         Send a streaming request to the OpenAI Responses API.
 
@@ -536,11 +535,11 @@ class OpenAIResponses(Model):
                 model_name=self.name,
                 model_id=self.id,
             ) from e
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_error(f"Error from OpenAI API: {e}")
             raise ModelProviderError(message=str(e), model_name=self.name, model_id=self.id) from e
 
-    async def ainvoke_stream(self, messages: List[Message]) -> AsyncIterator[ResponseStreamEvent]:
+    async def ainvoke_stream(self, messages: list[Message]) -> AsyncIterator[ResponseStreamEvent]:
         """
         Sends an asynchronous streaming request to the OpenAI Responses API.
 
@@ -591,12 +590,12 @@ class OpenAIResponses(Model):
                 model_name=self.name,
                 model_id=self.id,
             ) from e
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_error(f"Error from OpenAI API: {e}")
             raise ModelProviderError(message=str(e), model_name=self.name, model_id=self.id) from e
 
     def format_function_call_results(
-        self, messages: List[Message], function_call_results: List[Message], tool_call_ids: List[str]
+        self, messages: list[Message], function_call_results: list[Message], tool_call_ids: list[str]
     ) -> None:
         """
         Handle the results of function calls.
@@ -686,8 +685,8 @@ class OpenAIResponses(Model):
         stream_event: ResponseStreamEvent,
         assistant_message: Message,
         stream_data: MessageData,
-        tool_use: Dict[str, Any],
-    ) -> Tuple[Optional[ModelResponse], Dict[str, Any]]:
+        tool_use: dict[str, Any],
+    ) -> tuple[ModelResponse | None, dict[str, Any]]:
         """
         Common handler for processing stream responses from Cohere.
 
@@ -779,10 +778,10 @@ class OpenAIResponses(Model):
         return model_response, tool_use
 
     def process_response_stream(
-        self, messages: List[Message], assistant_message: Message, stream_data: MessageData
+        self, messages: list[Message], assistant_message: Message, stream_data: MessageData
     ) -> Iterator[ModelResponse]:
         """Process the synchronous response stream."""
-        tool_use: Dict[str, Any] = {}
+        tool_use: dict[str, Any] = {}
 
         for stream_event in self.invoke_stream(messages=messages):
             model_response, tool_use = self._process_stream_response(
@@ -796,10 +795,10 @@ class OpenAIResponses(Model):
                 yield model_response
 
     async def aprocess_response_stream(
-        self, messages: List[Message], assistant_message: Message, stream_data: MessageData
+        self, messages: list[Message], assistant_message: Message, stream_data: MessageData
     ) -> AsyncIterator[ModelResponse]:
         """Process the asynchronous response stream."""
-        tool_use: Dict[str, Any] = {}
+        tool_use: dict[str, Any] = {}
 
         async for stream_event in self.ainvoke_stream(messages=messages):
             model_response, tool_use = self._process_stream_response(

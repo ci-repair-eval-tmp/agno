@@ -1,9 +1,11 @@
+from __future__ import annotations
+
 import json
 import time
 from dataclasses import dataclass
 from os import getenv
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any
 from uuid import uuid4
 
 from pydantic import BaseModel
@@ -59,37 +61,37 @@ class Gemini(Model):
     supports_native_structured_outputs: bool = True
 
     # Request parameters
-    function_declarations: Optional[List[Any]] = None
-    generation_config: Optional[Any] = None
-    safety_settings: Optional[List[Any]] = None
-    generative_model_kwargs: Optional[Dict[str, Any]] = None
+    function_declarations: list[Any] | None = None
+    generation_config: Any | None = None
+    safety_settings: list[Any] | None = None
+    generative_model_kwargs: dict[str, Any] | None = None
     search: bool = False
     grounding: bool = False
-    grounding_dynamic_threshold: Optional[float] = None
+    grounding_dynamic_threshold: float | None = None
 
-    temperature: Optional[float] = None
-    top_p: Optional[float] = None
-    top_k: Optional[int] = None
-    max_output_tokens: Optional[int] = None
-    stop_sequences: Optional[list[str]] = None
-    logprobs: Optional[bool] = None
-    presence_penalty: Optional[float] = None
-    frequency_penalty: Optional[float] = None
-    seed: Optional[int] = None
-    response_modalities: Optional[list[str]] = None  # "Text" and/or "Image"
-    speech_config: Optional[dict[str, Any]] = None
-    cached_content: Optional[Any] = None
-    request_params: Optional[Dict[str, Any]] = None
+    temperature: float | None = None
+    top_p: float | None = None
+    top_k: int | None = None
+    max_output_tokens: int | None = None
+    stop_sequences: list[str] | None = None
+    logprobs: bool | None = None
+    presence_penalty: float | None = None
+    frequency_penalty: float | None = None
+    seed: int | None = None
+    response_modalities: list[str] | None = None  # "Text" and/or "Image"
+    speech_config: dict[str, Any] | None = None
+    cached_content: Any | None = None
+    request_params: dict[str, Any] | None = None
 
     # Client parameters
-    api_key: Optional[str] = None
+    api_key: str | None = None
     vertexai: bool = False
-    project_id: Optional[str] = None
-    location: Optional[str] = None
-    client_params: Optional[Dict[str, Any]] = None
+    project_id: str | None = None
+    location: str | None = None
+    client_params: dict[str, Any] | None = None
 
     # Gemini client
-    client: Optional[GeminiClient] = None
+    client: GeminiClient | None = None
 
     # The role to map the Gemini response
     role_map = {
@@ -112,7 +114,7 @@ class Gemini(Model):
         if self.client:
             return self.client
 
-        client_params: Dict[str, Any] = {}
+        client_params: dict[str, Any] = {}
         vertexai = self.vertexai or getenv("GOOGLE_GENAI_USE_VERTEXAI", "false").lower() == "true"
 
         if not vertexai:
@@ -134,7 +136,7 @@ class Gemini(Model):
         self.client = genai.Client(**client_params)
         return self.client
 
-    def _get_request_kwargs(self, system_message: Optional[str] = None) -> Dict[str, Any]:
+    def _get_request_kwargs(self, system_message: str | None = None) -> dict[str, Any]:
         """
         Returns the request keyword arguments for the GenerativeModel client.
 
@@ -217,7 +219,7 @@ class Gemini(Model):
 
         return request_params
 
-    def invoke(self, messages: List[Message]):
+    def invoke(self, messages: list[Message]):
         """
         Invokes the model with a list of messages and returns the response.
 
@@ -240,11 +242,11 @@ class Gemini(Model):
             raise ModelProviderError(
                 message=e.response, status_code=e.code, model_name=self.name, model_id=self.id
             ) from e
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_error(f"Unknown error from Gemini API: {e}")
             raise ModelProviderError(message=str(e), model_name=self.name, model_id=self.id) from e
 
-    def invoke_stream(self, messages: List[Message]):
+    def invoke_stream(self, messages: list[Message]):
         """
         Invokes the model with a list of messages and returns the response as a stream.
 
@@ -268,11 +270,11 @@ class Gemini(Model):
             raise ModelProviderError(
                 message=e.response, status_code=e.code, model_name=self.name, model_id=self.id
             ) from e
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_error(f"Unknown error from Gemini API: {e}")
             raise ModelProviderError(message=str(e), model_name=self.name, model_id=self.id) from e
 
-    async def ainvoke(self, messages: List[Message]):
+    async def ainvoke(self, messages: list[Message]):
         """
         Invokes the model with a list of messages and returns the response.
         """
@@ -291,11 +293,11 @@ class Gemini(Model):
             raise ModelProviderError(
                 message=e.response, status_code=e.code, model_name=self.name, model_id=self.id
             ) from e
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_error(f"Unknown error from Gemini API: {e}")
             raise ModelProviderError(message=str(e), model_name=self.name, model_id=self.id) from e
 
-    async def ainvoke_stream(self, messages: List[Message]):
+    async def ainvoke_stream(self, messages: list[Message]):
         """
         Invokes the model with a list of messages and returns the response as a stream.
         """
@@ -316,19 +318,19 @@ class Gemini(Model):
             raise ModelProviderError(
                 message=e.response, status_code=e.code, model_name=self.name, model_id=self.id
             ) from e
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_error(f"Unknown error from Gemini API: {e}")
             raise ModelProviderError(message=str(e), model_name=self.name, model_id=self.id) from e
 
-    def _format_messages(self, messages: List[Message]):
+    def _format_messages(self, messages: list[Message]):
         """
         Converts a list of Message objects to the Gemini-compatible format.
 
         Args:
             messages (List[Message]): The list of messages to convert.
         """
-        formatted_messages: List = []
-        file_content: Union[GeminiFile, Part] = None
+        formatted_messages: list = []
+        file_content: GeminiFile | Part | None = None
         system_message = None
         for message in messages:
             role = message.role
@@ -342,7 +344,7 @@ class Gemini(Model):
             # Add content to the message for the model
             content = message.content
             # Initialize message_parts to be used for Gemini
-            message_parts: List[Any] = []
+            message_parts: list[Any] = []
 
             # Function calls
             if (not content or role == "model") and message.tool_calls is not None and len(message.tool_calls) > 0:
@@ -395,7 +397,7 @@ class Gemini(Model):
                                 # Google recommends that if using a single video, place the text prompt after the video.
                                 if video_file is not None:
                                     message_parts.insert(0, video_file)  # type: ignore
-                    except Exception as e:
+                    except Exception as e:  # noqa: BLE001
                         log_warning(f"Failed to load video from {message.videos}: {e}")
                         continue
 
@@ -415,7 +417,7 @@ class Gemini(Model):
                                 audio_content = self._format_audio_for_message(audio_snippet)
                                 if audio_content:
                                     message_parts.append(audio_content)
-                    except Exception as e:
+                    except Exception as e:  # noqa: BLE001
                         log_warning(f"Failed to load audio from {message.audio}: {e}")
                         continue
 
@@ -434,7 +436,7 @@ class Gemini(Model):
 
         return formatted_messages, system_message
 
-    def _format_audio_for_message(self, audio: Audio) -> Optional[Union[Part, GeminiFile]]:
+    def _format_audio_for_message(self, audio: Audio) -> Part | GeminiFile | None:
         # Case 1: Audio is a bytes object
         if audio.content and isinstance(audio.content, bytes):
             return Part.from_bytes(
@@ -456,9 +458,8 @@ class Gemini(Model):
             existing_audio_upload = None
             try:
                 existing_audio_upload = self.get_client().files.get(name=remote_file_name)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 log_warning(f"Error getting file {remote_file_name}: {e}")
-                pass
 
             if existing_audio_upload:
                 audio_file = existing_audio_upload
@@ -475,7 +476,7 @@ class Gemini(Model):
                     )
                 else:
                     log_error(f"Audio file {audio_path} does not exist.")
-                    raise Exception(f"Audio file {audio_path} does not exist.")
+                    raise ValueError(f"Audio file {audio_path} does not exist.")
 
                 # Check whether the file is ready to be used.
                 while audio_file.state.name == "PROCESSING":
@@ -491,7 +492,7 @@ class Gemini(Model):
             log_warning(f"Unknown audio type: {type(audio.content)}")
             return None
 
-    def _format_video_for_message(self, video: Video) -> Optional[Part]:
+    def _format_video_for_message(self, video: Video) -> Part | None:
         # Case 1: Video is a bytes object
         if video.content and isinstance(video.content, bytes):
             return Part.from_bytes(
@@ -506,9 +507,8 @@ class Gemini(Model):
             existing_video_upload = None
             try:
                 existing_video_upload = self.get_client().files.get(name=remote_file_name)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 log_warning(f"Error getting file {remote_file_name}: {e}")
-                pass
 
             if existing_video_upload:
                 video_file = existing_video_upload
@@ -525,7 +525,7 @@ class Gemini(Model):
                     )
                 else:
                     log_error(f"Video file {video_path} does not exist.")
-                    raise Exception(f"Video file {video_path} does not exist.")
+                    raise ValueError(f"Video file {video_path} does not exist.")
 
                 # Check whether the file is ready to be used.
                 while video_file.state.name == "PROCESSING":
@@ -548,7 +548,7 @@ class Gemini(Model):
             log_warning(f"Unknown video type: {type(video.content)}")
             return None
 
-    def _format_file_for_message(self, file: File) -> Optional[Part]:
+    def _format_file_for_message(self, file: File) -> Part | None:
         # Case 1: File is a bytes object
         if file.content and isinstance(file.content, bytes):
             return Part.from_bytes(mime_type=file.mime_type, data=file.content)
@@ -581,7 +581,7 @@ class Gemini(Model):
                     remote_file = None
                     try:
                         remote_file = self.get_client().files.get(name=clean_file_name)
-                    except Exception as e:
+                    except Exception as e:  # noqa: BLE001
                         log_warning(f"Error getting file {clean_file_name}: {e}")
 
                     if remote_file is not None:
@@ -609,13 +609,13 @@ class Gemini(Model):
         return None
 
     def format_function_call_results(
-        self, messages: List[Message], function_call_results: List[Message], **kwargs
+        self, messages: list[Message], function_call_results: list[Message], **kwargs
     ) -> None:
         """
         Format function call results.
         """
-        combined_content: List = []
-        combined_function_result: List = []
+        combined_content: list = []
+        combined_function_result: list = []
         message_metrics = MessageMetrics()
         if len(function_call_results) > 0:
             for result in function_call_results:
@@ -801,10 +801,10 @@ class Gemini(Model):
             # Try deep copy first, fall back to shallow copy, then direct assignment
             try:
                 setattr(new_instance, key, deepcopy(value, memo))
-            except Exception:
+            except Exception:  # noqa: BLE001
                 try:
                     setattr(new_instance, key, copy(value))
-                except Exception:
+                except Exception:  # noqa: BLE001
                     setattr(new_instance, key, value)
 
         # Explicitly set client to None
