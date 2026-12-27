@@ -93,7 +93,7 @@ async def body() -> None:
     try:
         logger.info(f"---*--- Loading UAgI session ---*---")
         st.session_state["session_id"] = uagi.load_session()
-    except Exception:
+    except Exception:  # noqa: BLE001
         st.warning("Could not create UAgI session, is the database running?")
         return
     logger.info(f"---*--- UAgI session: {st.session_state.get('session_id')} ---*---")
@@ -182,7 +182,7 @@ async def body() -> None:
                         )
                     else:
                         await add_message("assistant", response)
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     logger.error(f"Error during agent run: {str(e)}", exc_info=True)
                     error_message = f"Sorry, I encountered an error: {str(e)}"
                     await add_message("assistant", error_message)

@@ -2,10 +2,12 @@
 Gemini Tutor: Advanced Educational AI Assistant powered by Gemini 2.5
 """
 
+from __future__ import annotations
+
 import json
 import uuid
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Optional
 
 from agno.agent import Agent, RunResponse
 from agno.models.google import Gemini
@@ -64,7 +66,7 @@ class TutorAppAgent:
                 logger.warning(
                     f"Model {self.model_id} does not support grounding attribute."
                 )
-            except Exception as e:
+            except (TypeError, ValueError) as e:
                 logger.warning(f"Could not enable model grounding: {e}")
 
         # Format description and instructions directly

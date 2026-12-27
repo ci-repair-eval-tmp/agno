@@ -103,7 +103,7 @@ def main():
                             "a qualified healthcare professional."
                         )
 
-                    except Exception as e:
+                    except (OSError, ValueError, RuntimeError, TypeError) as e:
                         st.error(f"Analysis error: {str(e)}")
                         st.info(
                             "Please try again or contact support if the issue persists."

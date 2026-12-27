@@ -2,8 +2,6 @@
 Gemini Tutor: Advanced Educational AI Assistant with Multimodal Learning
 """
 
-import os
-
 import nest_asyncio
 import streamlit as st
 from agents import TutorAppAgent
@@ -24,7 +22,6 @@ st.set_page_config(
 # --- Constants ---
 MODEL_OPTIONS = {
     "Gemini 2.5 Pro Experimental (Recommended)": "gemini-2.5-pro-exp-03-25",
-    "Gemini 2.0 Pro": "gemini-2.0-pro",
     "Gemini 2.0 Pro": "gemini-2.0-pro",
     "Gemini 1.5 Pro": "gemini-1.5-pro",
 }
@@ -112,7 +109,7 @@ def initialize_or_update_agent():
                 education_level=st.session_state.education_level,
             )
             st.session_state.agent_needs_reset = False
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - Surface agent init errors in UI.
             st.error(f"Failed to initialize agent: {e}")
             st.session_state.tutor_agent = None
             st.stop()
@@ -242,7 +239,7 @@ def process_agent_response():
                     st.session_state.pop("final_assistant_message")
                 )
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - Surface agent run errors in UI.
             logger.error(f"Error during agent run: {e}", exc_info=True)
             st.session_state.messages.append(
                 {"role": "assistant", "content": f"An error occurred: {e}"}

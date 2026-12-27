@@ -92,7 +92,7 @@ def main() -> None:
     ####################################################################
     try:
         st.session_state["llama_tutor_session_id"] = llama_tutor.load_session()
-    except Exception:
+    except Exception:  # noqa: BLE001
         st.warning("Could not create Agent session, is the database running?")
         return
 
@@ -164,7 +164,7 @@ def main() -> None:
                             resp_container.markdown(response)
 
                     add_message("assistant", response, llama_tutor.run_response.tools)
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     error_message = f"Sorry, I encountered an error: {str(e)}"
                     add_message("assistant", error_message)
                     st.error(error_message)

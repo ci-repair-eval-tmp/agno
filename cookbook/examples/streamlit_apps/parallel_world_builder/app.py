@@ -1,5 +1,3 @@
-from typing import Optional
-
 import streamlit as st
 from agents import World, get_world_builder
 from agno.agent import Agent
@@ -97,7 +95,6 @@ def main() -> None:
         with st.chat_message("assistant"):
             # Create container for tool calls
             tool_calls_container = st.empty()
-            resp_container = st.empty()
             with st.spinner("🤔 Generating world..."):
                 try:
                     # Run the agent and get response
@@ -156,7 +153,7 @@ def main() -> None:
 
                     add_message("assistant", response, run_response.tools)
 
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     error_message = f"Sorry, I encountered an error: {str(e)}"
                     add_message("assistant", error_message)
                     st.error(error_message)

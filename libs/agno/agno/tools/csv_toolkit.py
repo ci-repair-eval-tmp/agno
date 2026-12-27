@@ -1,7 +1,9 @@
+from __future__ import annotations
+
 import csv
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any
 
 from agno.tools import Toolkit
 from agno.utils.log import log_debug, log_info, logger
@@ -10,17 +12,17 @@ from agno.utils.log import log_debug, log_info, logger
 class CsvTools(Toolkit):
     def __init__(
         self,
-        csvs: Optional[List[Union[str, Path]]] = None,
-        row_limit: Optional[int] = None,
+        csvs: list[str | Path] | None = None,
+        row_limit: int | None = None,
         read_csvs: bool = True,
         list_csvs: bool = True,
         query_csvs: bool = True,
         read_column_names: bool = True,
-        duckdb_connection: Optional[Any] = None,
-        duckdb_kwargs: Optional[Dict[str, Any]] = None,
+        duckdb_connection: Any | None = None,
+        duckdb_kwargs: dict[str, Any] | None = None,
         **kwargs,
     ):
-        self.csvs: List[Path] = []
+        self.csvs: list[Path] = []
         if csvs:
             for _csv in csvs:
                 if isinstance(_csv, str):
@@ -30,10 +32,10 @@ class CsvTools(Toolkit):
                 else:
                     raise ValueError(f"Invalid csv file: {_csv}")
         self.row_limit = row_limit
-        self.duckdb_connection: Optional[Any] = duckdb_connection
-        self.duckdb_kwargs: Optional[Dict[str, Any]] = duckdb_kwargs
+        self.duckdb_connection: Any | None = duckdb_connection
+        self.duckdb_kwargs: dict[str, Any] | None = duckdb_kwargs
 
-        tools: List[Any] = []
+        tools: list[Any] = []
         if read_csvs:
             tools.append(self.read_csv_file)
         if list_csvs:
@@ -58,12 +60,12 @@ class CsvTools(Toolkit):
         """
         return json.dumps([_csv.stem for _csv in self.csvs])
 
-    def read_csv_file(self, csv_name: str, row_limit: Optional[int] = None) -> str:
+    def read_csv_file(self, csv_name: str, row_limit: int | None = None) -> str:
         """Use this function to read the contents of a csv file `name` without the extension.
 
         Args:
             csv_name (str): The name of the csv file to read without the extension.
-            row_limit (Optional[int]): The number of rows to return. None returns all rows. Defaults to None.
+            row_limit (int | None): The number of rows to return. None returns all rows. Defaults to None.
 
         Returns:
             str: The contents of the csv file if successful, otherwise returns an error message.
@@ -85,7 +87,7 @@ class CsvTools(Toolkit):
                 else:
                     csv_data = [row for row in reader]
             return json.dumps(csv_data)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f"Error reading csv: {e}")
             return f"Error reading csv: {e}"
 
@@ -111,7 +113,7 @@ class CsvTools(Toolkit):
                 columns = reader.fieldnames
 
             return json.dumps(columns)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f"Error getting columns: {e}")
             return f"Error getting columns: {e}"
 
@@ -177,6 +179,6 @@ class CsvTools(Toolkit):
 
             log_debug(f"Query result: {result_output}")
             return result_output
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f"Error querying csv: {e}")
             return f"Error querying csv: {e}"

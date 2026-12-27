@@ -2,8 +2,10 @@
 pip install fal-client
 """
 
+from __future__ import annotations
+
 from os import getenv
-from typing import Optional, Union
+from typing import Union
 from uuid import uuid4
 
 from agno.agent import Agent
@@ -21,7 +23,7 @@ except ImportError:
 class FalTools(Toolkit):
     def __init__(
         self,
-        api_key: Optional[str] = None,
+        api_key: str | None = None,
         model: str = "fal-ai/hunyuan-video",
         **kwargs,
     ):
@@ -84,11 +86,11 @@ class FalTools(Toolkit):
                 return f"Unsupported type in result: {result}"
 
             return f"{media_type.capitalize()} generated successfully at {url}"
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f"Failed to run model: {e}")
             return f"Error: {e}"
 
-    def image_to_image(self, agent: Union[Agent, Team], prompt: str, image_url: Optional[str] = None) -> str:
+    def image_to_image(self, agent: Union[Agent, Team], prompt: str, image_url: str | None = None) -> str:
         """
         Use this function to transform an input image based on a text prompt using the Fal AI image-to-image model.
         The model takes an existing image and generates a new version modified according to your prompt.
@@ -120,6 +122,6 @@ class FalTools(Toolkit):
 
             return f"Image generated successfully at {url}"
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f"Failed to generate image: {e}")
             return f"Error: {e}"

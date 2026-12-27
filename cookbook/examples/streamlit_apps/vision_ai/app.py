@@ -89,14 +89,14 @@ def main():
 
         # Web Search Option (Enable/Disable DuckDuckGo)
         enable_search_option = st.radio("🌐 Enable Web Search?", ["Yes", "No"], index=1)
-        enable_search = True if enable_search_option == "Yes" else False
+        enable_search = enable_search_option == "Yes"
 
     ####################################################################
     # Ensure Model is Initialized Properly
     ####################################################################
     if (
         "model_instance" not in st.session_state
-        or st.session_state.get("model_choice", None) != model_choice
+        or st.session_state.get("model_choice") != model_choice
     ):
         if model_choice == "OpenAI":
             if not OPENAI_API_KEY:
@@ -132,8 +132,8 @@ def main():
     if (
         "image_agent" not in st.session_state
         or "chat_agent" not in st.session_state
-        or st.session_state.get("model_choice", None) != model_choice
-        or st.session_state.get("enable_search", None) != enable_search
+        or st.session_state.get("model_choice") != model_choice
+        or st.session_state.get("enable_search") != enable_search
     ):
         logger.info(
             f"Updating Agents with model {model.id} and search enabled {enable_search}"
@@ -180,7 +180,7 @@ def main():
             and str(st.session_state["last_extracted_image"]) != str(image_path)
         ):
             logger.info(
-                f"New image detected. Resetting chat history and reinitializing agents."
+                "New image detected. Resetting chat history and reinitializing agents."
             )
             clear_chat()
 
@@ -203,35 +203,35 @@ def main():
             instruction = None
 
         # ADD Extract Data Button
-        if st.button("🔍 Extract Data"):
-            if (
-                image_path
-                and (mode == "Auto" or instruction)
-                and (
-                    "last_image_response" not in st.session_state
-                    or st.session_state["last_extracted_image"] != image_path
+        if (
+            st.button("🔍 Extract Data")
+            and image_path
+            and (mode == "Auto" or instruction)
+            and (
+                "last_image_response" not in st.session_state
+                or st.session_state["last_extracted_image"] != image_path
+            )
+        ):
+            with st.spinner("📤 Processing Image! Extracting image data..."):
+                extracted_data = image_agent.run(
+                    extraction_prompt,
+                    images=[Image(filepath=image_path)],
+                    instructions=instruction if instruction else None,
                 )
-            ):
-                with st.spinner("📤 Processing Image! Extracting image data..."):
-                    extracted_data = image_agent.run(
-                        extraction_prompt,
-                        images=[Image(filepath=image_path)],
-                        instructions=instruction if instruction else None,
-                    )
 
-                # Store last extracted response for chat follow-ups
-                st.session_state["last_image_response"] = extracted_data.content
-                st.session_state["last_extracted_image"] = image_path
+            # Store last extracted response for chat follow-ups
+            st.session_state["last_image_response"] = extracted_data.content
+            st.session_state["last_extracted_image"] = image_path
 
-                # Create a temporary success message container
-                success_message = st.empty()
-                success_message.success("✅ Image processing completed successfully!")
+            # Create a temporary success message container
+            success_message = st.empty()
+            success_message.success("✅ Image processing completed successfully!")
 
-                logger.info(f"Extracted Data Response: {extracted_data.content}")
+            logger.info(f"Extracted Data Response: {extracted_data.content}")
 
-                # Wait for 1 seconds, then clear the success message
-                time.sleep(1)
-                success_message.empty()
+            # Wait for 1 seconds, then clear the success message
+            time.sleep(1)
+            success_message.empty()
 
         # Display Extracted Image Data Persistently
         if st.session_state["last_image_response"]:
@@ -281,33 +281,34 @@ def main():
                     "⚠️ No extracted insights available. Please process an image first."
                 )
             else:
-                with st.chat_message("assistant"):
+                with st.chat_message("assistant"), st.spinner(
+                    "🤔 Processing follow-up question..."
+                ):
                     response_container = st.empty()
-                    with st.spinner("🤔 Processing follow-up question..."):
-                        try:
-                            chat_response = chat_agent.run(
-                                f"""You are a chat agent who answers followup questions based on extracted image data.
+                    try:
+                        chat_response = chat_agent.run(
+                            f"""You are a chat agent who answers followup questions based on extracted image data.
     Understand the requirement properly and then answer the question correctly.
 
     Extracted Image Data: {st.session_state["last_image_response"]}
 
     Use the above image insights to answer the following question.
     Answer the following question from the above given extracted image data: {user_question}""",
-                                stream=True,
-                            )
+                            stream=True,
+                        )
 
-                            response_text = ""
-                            for chunk in chat_response:
-                                if chunk and chunk.content:
-                                    response_text += chunk.content
-                                    response_container.markdown(response_text)
+                        response_text = ""
+                        for chunk in chat_response:
+                            if chunk and chunk.content:
+                                response_text += chunk.content
+                                response_container.markdown(response_text)
 
-                            add_message("assistant", response_text)
+                        add_message("assistant", response_text)
 
-                        except Exception as e:
-                            error_message = f"❌ Error: {str(e)}"
-                            add_message("assistant", error_message)
-                            st.error(error_message)
+                    except Exception as e:  # noqa: BLE001
+                        error_message = f"❌ Error: {str(e)}"
+                        add_message("assistant", error_message)
+                        st.error(error_message)
 
     # Add clear chat button in sidebar
     if st.sidebar.button("🧹 Clear Chat History", key="clear_chat"):

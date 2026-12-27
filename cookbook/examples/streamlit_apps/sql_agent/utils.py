@@ -1,6 +1,8 @@
+from __future__ import annotations
+
 import json
 from dataclasses import asdict
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import streamlit as st
 from agents import get_sql_agent
@@ -32,7 +34,7 @@ def load_data_and_knowledge():
 
 
 def add_message(
-    role: str, content: str, tool_calls: Optional[List[Dict[str, Any]]] = None
+    role: str, content: str, tool_calls: list[dict[str, Any]] | None = None
 ) -> None:
     """Safely add a message to the session state"""
     if "messages" not in st.session_state or not isinstance(
@@ -86,7 +88,7 @@ def display_tool_calls(tool_calls_container, tools):
                         execution_time = metrics.time
                         if execution_time is not None:
                             execution_time_str = f"{execution_time:.4f}s"
-                except Exception as e:
+                except (AttributeError, TypeError, ValueError) as e:
                     logger.error(f"Error displaying tool calls: {str(e)}")
                     pass
 
@@ -108,9 +110,9 @@ def display_tool_calls(tool_calls_container, tools):
                             if is_json(content):
                                 st.markdown("**Results:**")
                                 st.json(content)
-                        except Exception as e:
+                        except (TypeError, ValueError) as e:
                             logger.debug(f"Skipped tool call content: {e}")
-    except Exception as e:
+    except (AttributeError, KeyError, TypeError, ValueError) as e:
         logger.error(f"Error displaying tool calls: {str(e)}")
         tool_calls_container.error("Failed to display tool results")
 
@@ -223,11 +225,13 @@ def rename_session_widget(agent: Agent) -> None:
 
     with session_row[1]:
         if st.session_state.session_edit_mode:
-            if st.button("✓", key="save_session_name", type="primary"):
-                if new_session_name:
-                    agent.rename_session(new_session_name)
-                    st.session_state.session_edit_mode = False
-                    container.success("Renamed!")
+            if (
+                st.button("✓", key="save_session_name", type="primary")
+                and new_session_name
+            ):
+                agent.rename_session(new_session_name)
+                st.session_state.session_edit_mode = False
+                container.success("Renamed!")
         else:
             if st.button("✎", key="edit_session_name"):
                 st.session_state.session_edit_mode = True

@@ -21,7 +21,7 @@ DEFAULT_RECIPE_TABLE = "recipe_documents"
 
 
 def get_recipe_agent(
-    local_pdf_path: Optional[str] = None,
+    local_pdf_path: str | None = None,
 ) -> Agent:
     """
     Returns a RecipeImageAgent backed by a recipe PDF knowledge base.

@@ -1,6 +1,6 @@
 import json
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from agno.tools.toolkit import Toolkit
 from agno.utils.log import logger
@@ -15,18 +15,18 @@ except ImportError:
 class SlackTools(Toolkit):
     def __init__(
         self,
-        token: Optional[str] = None,
+        token: str | None = None,
         send_message: bool = True,
         list_channels: bool = True,
         get_channel_history: bool = True,
         **kwargs,
     ):
-        self.token: Optional[str] = token or os.getenv("SLACK_TOKEN")
+        self.token: str | None = token or os.getenv("SLACK_TOKEN")
         if self.token is None or self.token == "":
             raise ValueError("SLACK_TOKEN is not set")
         self.client = WebClient(token=self.token)
 
-        tools: List[Any] = []
+        tools: list[Any] = []
         if send_message:
             tools.append(self.send_message)
         if list_channels:
@@ -82,7 +82,7 @@ class SlackTools(Toolkit):
         """
         try:
             response = self.client.conversations_history(channel=channel, limit=limit)
-            messages: List[Dict[str, Any]] = [  # type: ignore
+            messages: list[dict[str, Any]] = [  # type: ignore
                 {
                     "text": msg.get("text", ""),
                     "user": "webhook" if msg.get("subtype") == "bot_message" else msg.get("user", "unknown"),

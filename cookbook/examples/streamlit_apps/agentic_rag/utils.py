@@ -1,4 +1,6 @@
-from typing import Any, Dict, List, Optional
+from __future__ import annotations
+
+from typing import Any
 
 import streamlit as st
 from agentic_rag import get_agentic_rag_agent
@@ -7,7 +9,7 @@ from agno.utils.log import logger
 
 
 def add_message(
-    role: str, content: str, tool_calls: Optional[List[Dict[str, Any]]] = None
+    role: str, content: str, tool_calls: list[dict[str, Any]] | None = None
 ) -> None:
     """Safely add a message to the session state"""
     if "messages" not in st.session_state or not isinstance(
@@ -80,7 +82,7 @@ def display_tool_calls(tool_calls_container, tools):
                         args_dict = json.loads(_tool_args)
                         st.markdown("**Arguments:**")
                         st.json(args_dict)
-                    except:
+                    except json.JSONDecodeError:
                         # If not valid JSON, display as string
                         st.markdown("**Arguments:**")
                         st.markdown(f"```\n{_tool_args}\n```")
@@ -96,7 +98,7 @@ def display_tool_calls(tool_calls_container, tools):
                     else:
                         try:
                             st.json(_content)
-                        except Exception:
+                        except (TypeError, ValueError):
                             st.markdown(_content)
 
                 if _metrics:
@@ -123,11 +125,10 @@ def rename_session_widget(agent: Agent) -> None:
             value=agent.session_name,
             key="session_name_input",
         )
-        if st.sidebar.button("Save", type="primary"):
-            if new_session_name:
-                agent.rename_session(new_session_name)
-                st.session_state.session_edit_mode = False
-                st.rerun()
+        if st.sidebar.button("Save", type="primary") and new_session_name:
+            agent.rename_session(new_session_name)
+            st.session_state.session_edit_mode = False
+            st.rerun()
 
 
 def session_selector_widget(agent: Agent, model_id: str) -> None:
@@ -248,7 +249,7 @@ def session_selector_widget(agent: Agent, model_id: str) -> None:
                                         )
 
                     st.rerun()
-                except Exception as e:
+                except (KeyError, TypeError, AttributeError, ValueError) as e:
                     logger.error(f"Error switching sessions: {str(e)}")
                     st.sidebar.error(f"Error loading session: {str(e)}")
         else:

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import List, Optional
 
 from pydantic import Field, ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -39,19 +38,19 @@ class WorkspaceSettings(BaseSettings):
 
     # Test Settings
     test_env: str = "test"
-    test_key: Optional[str] = None
+    test_key: str | None = None
 
     # Development Settings
     dev_env: str = "dev"
-    dev_key: Optional[str] = None
+    dev_key: str | None = None
 
     # Staging Settings
     stg_env: str = "stg"
-    stg_key: Optional[str] = None
+    stg_key: str | None = None
 
     # Production Settings
     prd_env: str = "prd"
-    prd_key: Optional[str] = None
+    prd_key: str | None = None
 
     # ag cli settings
     # Set to True if Agno should continue creating
@@ -69,7 +68,7 @@ class WorkspaceSettings(BaseSettings):
     # Region for AWS resources
     aws_region: Optional[str] = None
     # Profile for AWS resources
-    aws_profile: Optional[str] = None
+    aws_profile: str | None = None
     # AWS Subnet Ids
     aws_subnet_ids: List[str] = Field(default_factory=list)
     # Public subnets. Will be added to aws_subnet_ids if provided and aws_subnet_ids is empty.
