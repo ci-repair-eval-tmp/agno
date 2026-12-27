@@ -42,7 +42,7 @@ def main():
 
     if uploaded_file is not None:
         with image_container:
-            col1, col2, col3 = st.columns([1, 2, 1])
+            _, col2, _ = st.columns([1, 2, 1])
             with col2:
                 # Use PILImage for display
                 pil_image = PILImage.open(uploaded_file)
@@ -103,7 +103,7 @@ def main():
                             "a qualified healthcare professional."
                         )
 
-                    except Exception as e:
+                    except Exception as e:  # noqa: BLE001
                         st.error(f"Analysis error: {str(e)}")
                         st.info(
                             "Please try again or contact support if the issue persists."

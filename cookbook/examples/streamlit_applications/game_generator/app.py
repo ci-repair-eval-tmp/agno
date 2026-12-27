@@ -79,8 +79,8 @@ def main() -> None:
                             expanded=True,
                         )
 
-            except Exception as e:
-                st.error(f"Failed to generate game: {str(e)}")
+            except Exception as e:  # noqa: BLE001
+                st.error(f"Failed to generate game: {e}")
 
     st.sidebar.markdown("---")
     if st.sidebar.button("Restart"):

@@ -112,7 +112,12 @@ def initialize_or_update_agent():
                 education_level=st.session_state.education_level,
             )
             st.session_state.agent_needs_reset = False
-        except Exception as e:
+        except (
+            ValueError,
+            TypeError,
+            RuntimeError,
+            OSError,
+        ) as e:
             st.error(f"Failed to initialize agent: {e}")
             st.session_state.tutor_agent = None
             st.stop()
@@ -242,7 +247,14 @@ def process_agent_response():
                     st.session_state.pop("final_assistant_message")
                 )
 
-        except Exception as e:
+        except (
+            ValueError,
+            TypeError,
+            RuntimeError,
+            OSError,
+            KeyError,
+            AttributeError,
+        ) as e:
             logger.error(f"Error during agent run: {e}", exc_info=True)
             st.session_state.messages.append(
                 {"role": "assistant", "content": f"An error occurred: {e}"}

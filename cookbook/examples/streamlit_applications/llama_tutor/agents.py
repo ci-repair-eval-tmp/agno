@@ -50,9 +50,9 @@ agent_storage = SqliteAgentStorage(
 
 
 def tutor_agent(
-    user_id: Optional[str] = None,
+    user_id: str | None = None,
     model_id: str = "groq:llama-3.3-70b-versatile",
-    session_id: Optional[str] = None,
+    session_id: str | None = None,
     num_history_responses: int = 5,
     debug_mode: bool = True,
     education_level: str = "High School",
@@ -86,7 +86,7 @@ def tutor_agent(
     """
 
     # Parse model provider and name
-    provider, model_name = model_id.split(":")
+    _, model_name = model_id.split(":")
 
     # Always use Groq with Llama model
     groq_api_key = os.environ.get("GROQ_API_KEY")
@@ -104,7 +104,7 @@ def tutor_agent(
     tools = [
         ExaTools(
             api_key=exa_api_key,
-            start_published_date=datetime.now().strftime("%Y-%m-%d"),
+            start_published_date=datetime.now(timezone.utc).strftime("%Y-%m-%d"),
             type="keyword",
             num_results=10,
         ),

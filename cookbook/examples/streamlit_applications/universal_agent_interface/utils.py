@@ -257,7 +257,7 @@ def display_tool_calls(tool_calls_container, tools):
                         execution_time = metrics.time
                         if execution_time is not None:
                             execution_time_str = f"{execution_time:.4f}s"
-                except Exception as e:
+                except (AttributeError, TypeError, ValueError) as e:
                     logger.error(f"Error getting tool metrics time: {str(e)}")
                     pass  # Keep default "N/A"
 
@@ -299,7 +299,7 @@ def display_tool_calls(tool_calls_container, tools):
                         st.markdown("**Arguments:**")
                         try:
                             st.json(args_to_show)
-                        except Exception:
+                        except (TypeError, ValueError):
                             st.write(args_to_show)  # Fallback for non-serializable args
 
                     if content is not None:
@@ -309,10 +309,10 @@ def display_tool_calls(tool_calls_container, tools):
                                 st.json(content)
                             else:
                                 st.write(content)
-                        except Exception as e:
+                        except (AttributeError, TypeError, ValueError) as e:
                             logger.debug(f"Could not display tool content: {e}")
                             st.error("Could not display tool content.")
-    except Exception as e:
+    except (AttributeError, KeyError, TypeError, ValueError) as e:
         logger.error(f"Error displaying tool calls: {str(e)}")
         tool_calls_container.error("Failed to display tool results")
 
@@ -330,18 +330,17 @@ async def knowledge_widget(uagi: Team) -> None:
             key=st.session_state["url_scrape_key"],
         )
         add_url_button = st.sidebar.button("Add URL")
-        if add_url_button:
-            if input_url is not None:
-                alert = st.sidebar.info("Processing URLs...", icon="ℹ️")
-                if f"{input_url}_scraped" not in st.session_state:
-                    scraper = WebsiteReader(max_links=2, max_depth=1)
-                    web_documents: List[Document] = scraper.read(input_url)
-                    if web_documents:
-                        uagi.knowledge.load_documents(web_documents, upsert=True)
-                    else:
-                        st.sidebar.error("Could not read website")
-                    st.session_state[f"{input_url}_uploaded"] = True
-                alert.empty()
+        if add_url_button and input_url is not None:
+            alert = st.sidebar.info("Processing URLs...", icon="ℹ️")
+            if f"{input_url}_scraped" not in st.session_state:
+                scraper = WebsiteReader(max_links=2, max_depth=1)
+                web_documents: list[Document] = scraper.read(input_url)
+                if web_documents:
+                    uagi.knowledge.load_documents(web_documents, upsert=True)
+                else:
+                    st.sidebar.error("Could not read website")
+                st.session_state[f"{input_url}_uploaded"] = True
+            alert.empty()
 
         # Add documents to knowledge base
         if "file_uploader_key" not in st.session_state:
@@ -368,7 +367,7 @@ async def knowledge_widget(uagi: Team) -> None:
                 else:
                     st.sidebar.error("Unsupported file type")
                     return
-                uploaded_file_documents: List[Document] = reader.read(uploaded_file)
+                uploaded_file_documents: list[Document] = reader.read(uploaded_file)
                 if uploaded_file_documents:
                     uagi.knowledge.load_documents(uploaded_file_documents, upsert=True)
                 else:
@@ -451,17 +450,19 @@ async def session_selector(uagi: Team, uagi_config: UAgIConfig) -> None:
         # Show the rename session button.
         with session_row[1]:
             if st.session_state.session_edit_mode:
-                if st.button("✓", key="save_session_name", type="primary"):
-                    if new_session_name:
-                        uagi.rename_session(new_session_name)
-                        st.session_state.session_edit_mode = False
-                        container.success("Renamed!")
-                        # Trigger a rerun to refresh the sessions list
-                        st.rerun()
+                if (
+                    st.button("✓", key="save_session_name", type="primary")
+                    and new_session_name
+                ):
+                    uagi.rename_session(new_session_name)
+                    st.session_state.session_edit_mode = False
+                    container.success("Renamed!")
+                    # Trigger a rerun to refresh the sessions list
+                    st.rerun()
             else:
                 if st.button("✎", key="edit_session_name"):
                     st.session_state.session_edit_mode = True
-    except Exception as e:
+    except (AttributeError, TypeError, ValueError, KeyError, StopIteration) as e:
         logger.error(f"Error in session selector: {str(e)}")
         st.sidebar.error("Failed to load sessions")
 

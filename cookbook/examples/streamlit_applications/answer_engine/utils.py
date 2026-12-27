@@ -1,4 +1,6 @@
-from typing import Any, Dict, List, Optional
+from __future__ import annotations
+
+from typing import Any
 
 import streamlit as st
 from agents import get_sage
@@ -7,7 +9,7 @@ from agno.utils.log import logger
 
 
 def add_message(
-    role: str, content: str, tool_calls: Optional[List[Dict[str, Any]]] = None
+    role: str, content: str, tool_calls: list[dict[str, Any]] | None = None
 ) -> None:
     """Safely add a message to the session state."""
     if "messages" not in st.session_state or not isinstance(
@@ -65,9 +67,8 @@ def display_tool_calls(tool_calls_container, tools):
                         )
                         if execution_time is not None:
                             execution_time_str = f"{execution_time:.2f}s"
-                except Exception as e:
-                    logger.error(f"Error displaying tool calls: {str(e)}")
-                    pass
+                except Exception as e:  # noqa: BLE001
+                    logger.error(f"Error displaying tool calls: {e!s}")
 
                 with st.expander(
                     f"🛠️ {tool_name.replace('_', ' ').title()} ({execution_time_str})",
@@ -86,11 +87,11 @@ def display_tool_calls(tool_calls_container, tools):
                         st.markdown("**Results:**")
                         try:
                             st.json(content)
-                        except Exception as e:
+                        except Exception:  # noqa: BLE001
                             st.markdown(content)
 
-    except Exception as e:
-        logger.error(f"Error displaying tool calls: {str(e)}")
+    except Exception as e:  # noqa: BLE001
+        logger.error(f"Error displaying tool calls: {e!s}")
         tool_calls_container.error("Failed to display tool results")
 
 
@@ -243,9 +244,9 @@ def session_selector_widget(agent: Agent, model_id: str) -> None:
                                     add_message("assistant", asst_msg, run.get("tools"))
 
                 st.rerun()
-            except Exception as e:
-                logger.error(f"Error switching sessions: {str(e)}")
-                st.sidebar.error(f"Error loading session: {str(e)}")
+            except Exception as e:  # noqa: BLE001
+                logger.error(f"Error switching sessions: {e!s}")
+                st.sidebar.error(f"Error loading session: {e!s}")
 
 
 def rename_session_widget(agent: Agent) -> None:
@@ -269,15 +270,18 @@ def rename_session_widget(agent: Agent) -> None:
             st.markdown(f"Session Name: **{agent.session_name}**")
 
     with session_row[1]:
-        if st.session_state.session_edit_mode:
-            if st.button("✓", key="save_session_name", type="primary"):
-                if new_session_name:
-                    agent.rename_session(new_session_name)
-                    st.session_state.session_edit_mode = False
-                    container.success("Renamed!")
-        else:
-            if st.button("✎", key="edit_session_name"):
-                st.session_state.session_edit_mode = True
+        if (
+            st.session_state.session_edit_mode
+            and st.button("✓", key="save_session_name", type="primary")
+            and new_session_name
+        ):
+            agent.rename_session(new_session_name)
+            st.session_state.session_edit_mode = False
+            container.success("Renamed!")
+        elif not st.session_state.session_edit_mode and st.button(
+            "✎", key="edit_session_name"
+        ):
+            st.session_state.session_edit_mode = True
 
 
 def about_widget() -> None:

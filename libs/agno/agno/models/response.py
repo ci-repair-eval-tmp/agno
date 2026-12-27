@@ -1,7 +1,9 @@
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 from enum import Enum
 from time import time
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from agno.media import AudioResponse, ImageArtifact
 from agno.models.message import Citations, MessageMetrics
@@ -21,56 +23,56 @@ class ModelResponseEvent(str, Enum):
 class ToolExecution:
     """Execution of a tool"""
 
-    tool_call_id: Optional[str] = None
-    tool_name: Optional[str] = None
-    tool_args: Optional[Dict[str, Any]] = None
-    tool_call_error: Optional[bool] = None
-    result: Optional[str] = None
-    metrics: Optional[MessageMetrics] = None
+    tool_call_id: str | None = None
+    tool_name: str | None = None
+    tool_args: dict[str, Any] | None = None
+    tool_call_error: bool | None = None
+    result: str | None = None
+    metrics: MessageMetrics | None = None
 
     # If True, the agent will stop executing after this tool call.
     stop_after_tool_call: bool = False
 
-    created_at: int = int(time())
+    created_at: int = field(default_factory=lambda: int(time()))
 
-    requires_confirmation: Optional[bool] = None
-    confirmed: Optional[bool] = None
+    requires_confirmation: bool | None = None
+    confirmed: bool | None = None
 
-    external_execution_required: Optional[bool] = None
+    external_execution_required: bool | None = None
 
 
 @dataclass
 class ModelResponse:
     """Response from the model provider"""
 
-    role: Optional[str] = None
+    role: str | None = None
 
-    content: Optional[str] = None
-    parsed: Optional[Any] = None
-    audio: Optional[AudioResponse] = None
-    image: Optional[ImageArtifact] = None
+    content: str | None = None
+    parsed: Any | None = None
+    audio: AudioResponse | None = None
+    image: ImageArtifact | None = None
 
     # Model tool calls
-    tool_calls: List[Dict[str, Any]] = field(default_factory=list)
+    tool_calls: list[dict[str, Any]] = field(default_factory=list)
 
     # Actual tool executions
-    tool_executions: Optional[List[ToolExecution]] = field(default_factory=list)
+    tool_executions: list[ToolExecution] | None = field(default_factory=list)
 
     event: str = ModelResponseEvent.assistant_response.value
 
-    provider_data: Optional[Dict[str, Any]] = None
+    provider_data: dict[str, Any] | None = None
 
-    thinking: Optional[str] = None
-    redacted_thinking: Optional[str] = None
-    reasoning_content: Optional[str] = None
+    thinking: str | None = None
+    redacted_thinking: str | None = None
+    reasoning_content: str | None = None
 
-    citations: Optional[Citations] = None
+    citations: Citations | None = None
 
-    response_usage: Optional[Any] = None
+    response_usage: Any | None = None
 
-    created_at: int = int(time())
+    created_at: int = field(default_factory=lambda: int(time()))
 
-    extra: Optional[Dict[str, Any]] = None
+    extra: dict[str, Any] | None = None
 
 
 class FileType(str, Enum):

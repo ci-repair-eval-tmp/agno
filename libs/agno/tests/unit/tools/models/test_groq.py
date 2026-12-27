@@ -53,7 +53,6 @@ def test_groq_tools_init_success(mock_toolkit_init, mock_groq_client):
     assert tools.tts_model == "playai-tts"
     assert tools.tts_voice == "Chip-PlayAI"
     assert tools.tts_format == "wav"
-    mock_groq_client  # Ensure fixture is used
 
     # Check tool registration by looking at the tools attribute
     # NOTE: This check might be invalid now as we mocked the base init
