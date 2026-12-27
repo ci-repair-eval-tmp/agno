@@ -1,23 +1,17 @@
+from __future__ import annotations
+
 import asyncio
 import json
 from collections import ChainMap, defaultdict, deque
+from collections.abc import AsyncIterator, Callable, Iterator, Sequence
 from copy import deepcopy
 from dataclasses import asdict, dataclass, replace
 from os import getenv
 from textwrap import dedent
 from typing import (
     Any,
-    AsyncIterator,
-    Callable,
-    Dict,
-    Iterator,
-    List,
     Literal,
     Optional,
-    Sequence,
-    Set,
-    Tuple,
-    Type,
     Union,
     cast,
     get_args,
@@ -87,6 +81,12 @@ from agno.utils.safe_formatter import SafeFormatter
 from agno.utils.string import is_valid_uuid, parse_response_model_str, url_safe_string
 from agno.utils.timer import Timer
 
+Dict = dict
+List = list
+Set = set
+Tuple = tuple
+Type = type
+
 
 @dataclass(init=False)
 class Team:
@@ -94,7 +94,7 @@ class Team:
     A class representing a team of agents.
     """
 
-    members: List[Union[Agent, "Team"]]
+    members: list[Union[Agent, "Team"]]
 
     mode: Literal["route", "coordinate", "collaborate"] = "coordinate"
 
@@ -124,10 +124,10 @@ class Team:
     # Session name
     session_name: Optional[str] = None
     # Session state (stored in the database to persist across runs)
-    session_state: Optional[Dict[str, Any]] = None
+    session_state: Optional[dict[str, Any]] = None
 
     # Team session state (shared between team leaders and team members)
-    team_session_state: Optional[Dict[str, Any]] = None
+    team_session_state: Optional[dict[str, Any]] = None
     # If True, add the session state variables in the user and system messages
     add_state_in_messages: bool = False
 
@@ -135,7 +135,7 @@ class Team:
     # A description of the Team that is added to the start of the system message.
     description: Optional[str] = None
     # List of instructions for the team.
-    instructions: Optional[Union[str, List[str], Callable]] = None
+    instructions: Optional[Union[str, list[str], Callable]] = None
     # Provide the expected output from the Team.
     expected_output: Optional[str] = None
     # Additional context added to the end of the system message.
@@ -161,14 +161,14 @@ class Team:
 
     # --- User provided context ---
     # User provided context
-    context: Optional[Dict[str, Any]] = None
+    context: Optional[dict[str, Any]] = None
     # If True, add the context to the user prompt
     add_context: bool = False
 
     # --- Agent Knowledge ---
     knowledge: Optional[AgentKnowledge] = None
     # Add knowledge_filters to the Agent class attributes
-    knowledge_filters: Optional[Dict[str, Any]] = None
+    knowledge_filters: Optional[dict[str, Any]] = None
     # Let the agent choose the knowledge filters
     enable_agentic_knowledge_filters: Optional[bool] = False
 
@@ -179,7 +179,7 @@ class Team:
     # Signature:
     # def retriever(team: Team, query: str, num_documents: Optional[int], **kwargs) -> Optional[list[dict]]:
     #     ...
-    retriever: Optional[Callable[..., Optional[List[Union[Dict, str]]]]] = None
+    retriever: Optional[Callable[..., Optional[list[Union[dict, str]]]]] = None
     references_format: Literal["json", "yaml"] = "json"
 
     # --- Tools ---
@@ -199,7 +199,7 @@ class Team:
     # --- Team Tools ---
     # A list of tools provided to the Model.
     # Tools are functions the model may generate JSON inputs for.
-    tools: Optional[List[Union[Toolkit, Callable, Function, Dict]]] = None
+    tools: Optional[list[Union[Toolkit, Callable, Function, dict]]] = None
     # Show tool calls in Team response. This sets the default for the team.
     show_tool_calls: bool = True
     # Controls which (if any) tool is called by the team model.
@@ -208,15 +208,15 @@ class Team:
     # Specifying a particular function via {"type: "function", "function": {"name": "my_function"}}
     #   forces the model to call that tool.
     # "none" is the default when no tools are present. "auto" is the default if tools are present.
-    tool_choice: Optional[Union[str, Dict[str, Any]]] = None
+    tool_choice: Optional[Union[str, dict[str, Any]]] = None
     # Maximum number of tool calls allowed.
     tool_call_limit: Optional[int] = None
     # A list of hooks to be called before and after the tool call
-    tool_hooks: Optional[List[Callable]] = None
+    tool_hooks: Optional[list[Callable]] = None
 
     # --- Structured output ---
     # Response model for the team response
-    response_model: Optional[Type[BaseModel]] = None
+    response_model: Optional[type[BaseModel]] = None
     # If `response_model` is set, sets the response mode of the model, i.e. if the model should explicitly respond with a JSON object instead of a Pydantic model
     use_json_mode: bool = False
     # If True, parse the response
@@ -249,18 +249,18 @@ class Team:
     # --- Team Storage ---
     storage: Optional[Storage] = None
     # Extra data stored with this team
-    extra_data: Optional[Dict[str, Any]] = None
+    extra_data: dict[str, Any] | None = None
 
     # --- Team Reasoning ---
     reasoning: bool = False
-    reasoning_model: Optional[Model] = None
-    reasoning_agent: Optional[Agent] = None
+    reasoning_model: Model | None = None
+    reasoning_agent: Agent | None = None
     reasoning_min_steps: int = 1
     reasoning_max_steps: int = 10
 
     # --- Team Streaming ---
     # Stream the response from the Team
-    stream: Optional[bool] = None
+    stream: bool | None = None
     # Stream the intermediate steps from the Team
     stream_intermediate_steps: bool = False
     # Stream the member events from the Team
@@ -269,10 +269,10 @@ class Team:
     # Store the events from the Team
     store_events: bool = False
     # List of events to skip from the Team
-    events_to_skip: Optional[List[Union[RunEvent, TeamRunEvent]]] = None
+    events_to_skip: list[RunEvent | TeamRunEvent] | None = None
 
     # Optional app ID. Indicates this team is part of an app.
-    app_id: Optional[str] = None
+    app_id: str | None = None
     # --- Debug & Monitoring ---
     # Enable debug logs
     debug_mode: bool = False
@@ -288,70 +288,70 @@ class Team:
 
     def __init__(
         self,
-        members: List[Union[Agent, "Team"]],
+        members: list[Union[Agent, "Team"]],
         mode: Literal["route", "coordinate", "collaborate"] = "coordinate",
-        model: Optional[Model] = None,
-        name: Optional[str] = None,
-        team_id: Optional[str] = None,
-        user_id: Optional[str] = None,
-        session_id: Optional[str] = None,
-        session_name: Optional[str] = None,
-        session_state: Optional[Dict[str, Any]] = None,
-        team_session_state: Optional[Dict[str, Any]] = None,
+        model: Model | None = None,
+        name: str | None = None,
+        team_id: str | None = None,
+        user_id: str | None = None,
+        session_id: str | None = None,
+        session_name: str | None = None,
+        session_state: dict[str, Any] | None = None,
+        team_session_state: dict[str, Any] | None = None,
         add_state_in_messages: bool = False,
-        description: Optional[str] = None,
-        instructions: Optional[Union[str, List[str], Callable]] = None,
-        expected_output: Optional[str] = None,
-        additional_context: Optional[str] = None,
-        success_criteria: Optional[str] = None,
+        description: str | None = None,
+        instructions: Union[str, list[str], Callable] | None = None,
+        expected_output: str | None = None,
+        additional_context: str | None = None,
+        success_criteria: str | None = None,
         markdown: bool = False,
         add_datetime_to_instructions: bool = False,
         add_location_to_instructions: bool = False,
         add_member_tools_to_system_message: bool = True,
-        system_message: Optional[Union[str, Callable, Message]] = None,
+        system_message: Union[str, Callable, Message] | None = None,
         system_message_role: str = "system",
-        context: Optional[Dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
         add_context: bool = False,
-        knowledge: Optional[AgentKnowledge] = None,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        knowledge: AgentKnowledge | None = None,
+        knowledge_filters: dict[str, Any] | None = None,
         add_references: bool = False,
-        enable_agentic_knowledge_filters: Optional[bool] = False,
-        retriever: Optional[Callable[..., Optional[List[Union[Dict, str]]]]] = None,
+        enable_agentic_knowledge_filters: bool | None = False,
+        retriever: Callable[..., list[Union[dict, str]] | None] | None = None,
         references_format: Literal["json", "yaml"] = "json",
         enable_agentic_context: bool = False,
         share_member_interactions: bool = False,
         get_member_information_tool: bool = False,
         search_knowledge: bool = True,
         read_team_history: bool = False,
-        tools: Optional[List[Union[Toolkit, Callable, Function, Dict]]] = None,
+        tools: list[Union[Toolkit, Callable, Function, dict]] | None = None,
         show_tool_calls: bool = True,
-        tool_call_limit: Optional[int] = None,
-        tool_choice: Optional[Union[str, Dict[str, Any]]] = None,
-        tool_hooks: Optional[List[Callable]] = None,
-        response_model: Optional[Type[BaseModel]] = None,
+        tool_call_limit: int | None = None,
+        tool_choice: Union[str, dict[str, Any]] | None = None,
+        tool_hooks: list[Callable] | None = None,
+        response_model: type[BaseModel] | None = None,
         use_json_mode: bool = False,
         parse_response: bool = True,
-        memory: Optional[Union[TeamMemory, Memory]] = None,
+        memory: Union[TeamMemory, Memory] | None = None,
         enable_agentic_memory: bool = False,
         enable_user_memories: bool = False,
-        add_memory_references: Optional[bool] = None,
+        add_memory_references: bool | None = None,
         enable_session_summaries: bool = False,
-        add_session_summary_references: Optional[bool] = None,
+        add_session_summary_references: bool | None = None,
         enable_team_history: bool = False,
         add_history_to_messages: bool = False,
-        num_of_interactions_from_history: Optional[int] = None,
+        num_of_interactions_from_history: int | None = None,
         num_history_runs: int = 3,
-        storage: Optional[Storage] = None,
-        extra_data: Optional[Dict[str, Any]] = None,
+        storage: Storage | None = None,
+        extra_data: dict[str, Any] | None = None,
         reasoning: bool = False,
-        reasoning_model: Optional[Model] = None,
-        reasoning_agent: Optional[Agent] = None,
+        reasoning_model: Model | None = None,
+        reasoning_agent: Agent | None = None,
         reasoning_min_steps: int = 1,
         reasoning_max_steps: int = 10,
-        stream: Optional[bool] = None,
+        stream: bool | None = None,
         stream_intermediate_steps: bool = False,
         store_events: bool = False,
-        events_to_skip: Optional[List[Union[RunEvent, TeamRunEvent]]] = None,
+        events_to_skip: list[Union[RunEvent, TeamRunEvent]] | None = None,
         stream_member_events: bool = True,
         debug_mode: bool = False,
         debug_level: Literal[1, 2] = 1,
@@ -618,9 +618,8 @@ class Team:
             self._memory_deepcopy_done = True
 
         # Default to the team's model if no model is provided
-        if isinstance(self.memory, Memory):
-            if self.memory.model is None and self.model is not None:
-                self.memory.set_model(self.model)
+        if isinstance(self.memory, Memory) and self.memory.model is None and self.model is not None:
+            self.memory.set_model(self.model)
 
         # Initialize formatter
         if self._formatter is None:
@@ -632,38 +631,38 @@ class Team:
         # Make sure for the team, we are using the team logger
         use_team_logger()
 
-    def add_tool(self, tool: Union[Toolkit, Callable, Function, Dict]):
+    def add_tool(self, tool: Union[Toolkit, Callable, Function, dict]):
         if not self.tools:
             self.tools = []
         self.tools.append(tool)
         self._rebuild_tools = True
 
-    def set_tools(self, tools: List[Union[Toolkit, Callable, Function, Dict]]):
+    def set_tools(self, tools: list[Union[Toolkit, Callable, Function, dict]]):
         self.tools = tools
         self._rebuild_tools = True
 
     @overload
     def run(
         self,
-        message: Union[str, List, Dict, Message],
+        message: Union[str, list, dict, Message],
         *,
         stream: Literal[False] = False,
         stream_intermediate_steps: Optional[bool] = None,
         session_id: Optional[str] = None,
-        user_id: Optional[str] = None,
+        user_id: str | None = None,
         retries: Optional[int] = None,
         audio: Optional[Sequence[Audio]] = None,
         images: Optional[Sequence[Image]] = None,
         videos: Optional[Sequence[Video]] = None,
         files: Optional[Sequence[File]] = None,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        knowledge_filters: Optional[dict[str, Any]] = None,
         **kwargs: Any,
     ) -> TeamRunResponse: ...
 
     @overload
     def run(
         self,
-        message: Union[str, List, Dict, Message],
+        message: Union[str, list, dict, Message],
         *,
         stream: Literal[True] = True,
         stream_intermediate_steps: Optional[bool] = None,
@@ -674,13 +673,13 @@ class Team:
         images: Optional[Sequence[Image]] = None,
         videos: Optional[Sequence[Video]] = None,
         files: Optional[Sequence[File]] = None,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        knowledge_filters: Optional[dict[str, Any]] = None,
         **kwargs: Any,
     ) -> Iterator[Union[RunResponseEvent, TeamRunResponseEvent]]: ...
 
     def run(
         self,
-        message: Union[str, List, Dict, Message],
+        message: Union[str, list, dict, Message],
         *,
         stream: Optional[bool] = None,
         stream_intermediate_steps: Optional[bool] = None,
@@ -691,7 +690,7 @@ class Team:
         images: Optional[Sequence[Image]] = None,
         videos: Optional[Sequence[Video]] = None,
         files: Optional[Sequence[File]] = None,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        knowledge_filters: Optional[dict[str, Any]] = None,
         **kwargs: Any,
     ) -> Union[TeamRunResponse, Iterator[Union[RunResponseEvent, TeamRunResponseEvent]]]:
         """Run the Team and return the response."""
@@ -769,7 +768,7 @@ class Team:
 
         # Configure the model for runs
         self._set_default_model()
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = self._get_response_format()
+        response_format: Optional[Union[dict, type[BaseModel]]] = self._get_response_format()
 
         self.model = cast(Model, self.model)
         self.determine_tools_for_model(
@@ -878,7 +877,7 @@ class Team:
             except ModelProviderError as e:
                 import time
 
-                log_warning(f"Attempt {attempt + 1}/{num_attempts} failed: {str(e)}")
+                log_warning(f"Attempt {attempt + 1}/{num_attempts} failed: {e!s}")
 
                 last_exception = e
                 if attempt < num_attempts - 1:
@@ -909,14 +908,14 @@ class Team:
             if stream:
                 return generator_wrapper(create_team_run_response_error_event(run_response, error=str(last_exception)))
 
-            raise Exception(f"Failed after {num_attempts} attempts.")
+            raise RuntimeError(f"Failed after {num_attempts} attempts.")
 
     def _run(
         self,
         run_response: TeamRunResponse,
         run_messages: RunMessages,
         session_id: str,
-        user_id: Optional[str] = None,
+        user_id: str | None = None,
         response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
     ) -> TeamRunResponse:
         """Run the Team and return the response.
@@ -984,7 +983,7 @@ class Team:
         run_response: TeamRunResponse,
         run_messages: RunMessages,
         session_id: str,
-        user_id: Optional[str] = None,
+        user_id: str | None = None,
         response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
         stream_intermediate_steps: bool = False,
     ) -> Iterator[Union[TeamRunResponseEvent, RunResponseEvent]]:
@@ -1057,7 +1056,7 @@ class Team:
     @overload
     async def arun(
         self,
-        message: Union[str, List, Dict, Message],
+        message: Union[str, list, dict, Message],
         *,
         stream: Literal[False] = False,
         stream_intermediate_steps: Optional[bool] = None,
@@ -1068,14 +1067,14 @@ class Team:
         images: Optional[Sequence[Image]] = None,
         videos: Optional[Sequence[Video]] = None,
         files: Optional[Sequence[File]] = None,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        knowledge_filters: Optional[dict[str, Any]] = None,
         **kwargs: Any,
     ) -> TeamRunResponse: ...
 
     @overload
     async def arun(
         self,
-        message: Union[str, List, Dict, Message],
+        message: Union[str, list, dict, Message],
         *,
         stream: Literal[True] = True,
         stream_intermediate_steps: Optional[bool] = None,
@@ -1086,13 +1085,13 @@ class Team:
         images: Optional[Sequence[Image]] = None,
         videos: Optional[Sequence[Video]] = None,
         files: Optional[Sequence[File]] = None,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        knowledge_filters: Optional[dict[str, Any]] = None,
         **kwargs: Any,
     ) -> AsyncIterator[Union[RunResponseEvent, TeamRunResponseEvent]]: ...
 
     async def arun(
         self,
-        message: Union[str, List, Dict, Message],
+        message: Union[str, list, dict, Message],
         *,
         stream: Optional[bool] = None,
         stream_intermediate_steps: Optional[bool] = None,
@@ -1103,7 +1102,7 @@ class Team:
         images: Optional[Sequence[Image]] = None,
         videos: Optional[Sequence[Video]] = None,
         files: Optional[Sequence[File]] = None,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        knowledge_filters: Optional[dict[str, Any]] = None,
         **kwargs: Any,
     ) -> Union[TeamRunResponse, AsyncIterator[Union[RunResponseEvent, TeamRunResponseEvent]]]:
         """Run the Team asynchronously and return the response."""
@@ -1310,7 +1309,7 @@ class Team:
                     create_team_run_response_error_event(run_response, error=str(last_exception))
                 )
 
-            raise Exception(f"Failed after {num_attempts} attempts.")
+            raise RuntimeError(f"Failed after {num_attempts} attempts.")
 
     async def _arun(
         self,
@@ -1318,7 +1317,7 @@ class Team:
         run_messages: RunMessages,
         session_id: str,
         user_id: Optional[str] = None,
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
+        response_format: Optional[Union[dict, type[BaseModel]]] = None,
     ) -> TeamRunResponse:
         """Run the Team and return the response.
 
@@ -1387,7 +1386,7 @@ class Team:
         run_messages: RunMessages,
         session_id: str,
         user_id: Optional[str] = None,
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
+        response_format: Optional[Union[dict, type[BaseModel]]] = None,
         stream_intermediate_steps: bool = False,
     ) -> AsyncIterator[Union[TeamRunResponseEvent, RunResponseEvent]]:
         """Run the Team and return the response.
@@ -1533,7 +1532,7 @@ class Team:
                 )
 
             # Build a list of messages that should be added to the AgentMemory
-            messages_for_memory: List[Message] = (
+            messages_for_memory: list[Message] = (
                 [run_messages.user_message] if run_messages.user_message is not None else []
             )
             # Add messages from messages_for_run after the last user message
@@ -1568,7 +1567,7 @@ class Team:
         run_messages: RunMessages,
         session_id: str,
         user_id: Optional[str] = None,
-    ) -> Iterator[TeamRunResponseEvent]:
+    ) -> Iterator[TeamRunResponseEvent]:  # noqa: UP006
         if isinstance(self.memory, TeamMemory):
             # Update the memories with the user message if needed
             if (
@@ -1594,7 +1593,7 @@ class Team:
         elif isinstance(self.memory, Memory):
             yield from self._make_memories_and_summaries(run_messages, session_id, user_id)
 
-            session_messages: List[Message] = []
+            session_messages: list[Message] = []
             for run in self.memory.runs.get(session_id, []):  # type: ignore
                 if run.messages is not None:
                     for m in run.messages:
@@ -1652,7 +1651,7 @@ class Team:
         self,
         run_response: TeamRunResponse,
         run_messages: RunMessages,
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
+        response_format: Optional[Union[dict, type[BaseModel]]] = None,
         stream_intermediate_steps: bool = False,
     ) -> Iterator[Union[TeamRunResponseEvent, RunResponseEvent]]:
         self.model = cast(Model, self.model)
@@ -1697,13 +1696,13 @@ class Team:
             run_response.citations = full_model_response.citations
 
         if stream_intermediate_steps and reasoning_state["reasoning_started"]:
-            all_reasoning_steps: List[ReasoningStep] = []
+            all_reasoning_steps: list[ReasoningStep] = []
             if (
                 self.run_response
                 and self.run_response.extra_data
                 and hasattr(self.run_response.extra_data, "reasoning_steps")
             ):
-                all_reasoning_steps = cast(List[ReasoningStep], self.run_response.extra_data.reasoning_steps)
+                all_reasoning_steps = cast(list[ReasoningStep], self.run_response.extra_data.reasoning_steps)
 
             if all_reasoning_steps:
                 self._add_reasoning_metrics_to_extra_data(run_response, reasoning_state["reasoning_time_taken"])
@@ -1731,7 +1730,7 @@ class Team:
         self,
         run_response: TeamRunResponse,
         run_messages: RunMessages,
-        response_format: Optional[Union[Dict, Type[BaseModel]]] = None,
+        response_format: Optional[Union[dict, type[BaseModel]]] = None,
         stream_intermediate_steps: bool = False,
     ) -> AsyncIterator[Union[TeamRunResponseEvent, RunResponseEvent]]:
         self.model = cast(Model, self.model)
@@ -1790,7 +1789,7 @@ class Team:
         run_response.metrics = self._aggregate_metrics_from_messages(messages_for_run_response)
 
         if stream_intermediate_steps and reasoning_state["reasoning_started"]:
-            all_reasoning_steps: List[ReasoningStep] = []
+            all_reasoning_steps: list[ReasoningStep] = []
             if (
                 self.run_response
                 and self.run_response.extra_data
@@ -1814,7 +1813,7 @@ class Team:
         run_response: TeamRunResponse,
         full_model_response: ModelResponse,
         model_response_event: Union[ModelResponse, TeamRunResponseEvent, RunResponseEvent],
-        reasoning_state: Dict[str, Any],
+        reasoning_state: dict[str, Any],
         stream_intermediate_steps: bool = False,
     ) -> Iterator[Union[TeamRunResponseEvent, RunResponseEvent]]:
         if isinstance(model_response_event, tuple(get_args(RunResponseEvent))) or isinstance(
@@ -1977,25 +1976,24 @@ class Team:
                             run_response,
                         )
 
-                if stream_intermediate_steps:
-                    if reasoning_step is not None:
-                        if not reasoning_state["reasoning_started"]:
-                            yield self._handle_event(
-                                create_team_reasoning_started_event(
-                                    from_run_response=run_response,
-                                ),
-                                run_response,
-                            )
-                            reasoning_state["reasoning_started"] = True
-
+                if stream_intermediate_steps and reasoning_step is not None:
+                    if not reasoning_state["reasoning_started"]:
                         yield self._handle_event(
-                            create_team_reasoning_step_event(
+                            create_team_reasoning_started_event(
                                 from_run_response=run_response,
-                                reasoning_step=reasoning_step,
-                                reasoning_content=run_response.reasoning_content or "",
                             ),
                             run_response,
                         )
+                        reasoning_state["reasoning_started"] = True
+
+                    yield self._handle_event(
+                        create_team_reasoning_step_event(
+                            from_run_response=run_response,
+                            reasoning_step=reasoning_step,
+                            reasoning_content=run_response.reasoning_content or "",
+                        ),
+                        run_response,
+                    )
 
     def _convert_response_to_structured_format(self, run_response: Union[TeamRunResponse, RunResponse, ModelResponse]):
         # Convert the response to the structured format if needed
@@ -2011,7 +2009,7 @@ class Team:
                             run_response.content_type = self.response_model.__name__
                     else:
                         log_warning("Failed to convert response to response_model")
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001  # noqa: BLE001  # noqa: BLE001
                     log_warning(f"Failed to convert response to output model: {e}")
             else:
                 log_warning("Something went wrong. Team run response content is not a string")
@@ -2030,7 +2028,7 @@ class Team:
                             run_response.content_type = self._member_response_model.__name__
                     else:
                         log_warning("Failed to convert response to response_model")
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     log_warning(f"Failed to convert response to output model: {e}")
             else:
                 log_warning("Something went wrong. Member run response content is not a string")
@@ -2083,7 +2081,7 @@ class Team:
                 for future in as_completed(futures):
                     try:
                         future.result()
-                    except Exception as e:
+                    except Exception as e:  # noqa: BLE001
                         log_warning(f"Error in memory/summary operation: {str(e)}")
 
                 if self.stream_intermediate_steps:
@@ -2118,7 +2116,7 @@ class Team:
             # Execute all tasks concurrently and handle any errors
             try:
                 await asyncio.gather(*tasks)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 log_warning(f"Error in memory/summary operation: {str(e)}")
 
             if self.stream_intermediate_steps:
@@ -2126,7 +2124,7 @@ class Team:
                     create_team_memory_update_completed_event(from_run_response=self.run_response), self.run_response
                 )
 
-    def _get_response_format(self) -> Optional[Union[Dict, Type[BaseModel]]]:
+    def _get_response_format(self) -> Optional[Union[dict, type[BaseModel]]]:
         self.model = cast(Model, self.model)
         if self.response_model is None:
             return None
@@ -2175,7 +2173,7 @@ class Team:
 
     def print_response(
         self,
-        message: Optional[Union[List, Dict, str, Message]] = None,
+        message: Optional[Union[list, dict, str, Message]] = None,
         *,
         stream: bool = False,
         stream_intermediate_steps: bool = False,
@@ -2185,13 +2183,13 @@ class Team:
         show_reasoning: bool = True,
         show_full_reasoning: bool = False,
         console: Optional[Any] = None,
-        tags_to_include_in_markdown: Optional[Set[str]] = None,
+        tags_to_include_in_markdown: Optional[set[str]] = None,
         audio: Optional[Sequence[Audio]] = None,
         images: Optional[Sequence[Image]] = None,
         videos: Optional[Sequence[Video]] = None,
         files: Optional[Sequence[File]] = None,
         markdown: Optional[bool] = None,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        knowledge_filters: Optional[dict[str, Any]] = None,
         **kwargs: Any,
     ) -> None:
         if not tags_to_include_in_markdown:
@@ -2242,12 +2240,12 @@ class Team:
 
     def _print_response(
         self,
-        message: Optional[Union[List, Dict, str, Message]] = None,
+        message: Optional[Union[list, dict, str, Message]] = None,
         console: Optional[Any] = None,
         show_message: bool = True,
         show_reasoning: bool = True,
         show_full_reasoning: bool = False,
-        tags_to_include_in_markdown: Optional[Set[str]] = None,
+        tags_to_include_in_markdown: Optional[set[str]] = None,
         session_id: Optional[str] = None,
         user_id: Optional[str] = None,
         audio: Optional[Sequence[Audio]] = None,
@@ -2255,7 +2253,7 @@ class Team:
         videos: Optional[Sequence[Video]] = None,
         files: Optional[Sequence[File]] = None,
         markdown: bool = False,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        knowledge_filters: Optional[dict[str, Any]] = None,
         **kwargs: Any,
     ) -> None:
         import textwrap
@@ -2352,7 +2350,7 @@ class Team:
                 panels.append(thinking_panel)
                 live_console.update(Group(*panels))
 
-            if isinstance(run_response, TeamRunResponse):
+            if isinstance(run_response, TeamRunResponse):  # noqa: SIM102
                 # Handle member responses
                 if self.show_members_responses:
                     for member_response in run_response.member_responses:
@@ -2524,12 +2522,12 @@ class Team:
 
     def _print_response_stream(
         self,
-        message: Optional[Union[List, Dict, str, Message]] = None,
+        message: Optional[Union[list, dict, str, Message]] = None,
         console: Optional[Any] = None,
         show_message: bool = True,
         show_reasoning: bool = True,
         show_full_reasoning: bool = False,
-        tags_to_include_in_markdown: Optional[Set[str]] = None,
+        tags_to_include_in_markdown: Optional[set[str]] = None,
         session_id: Optional[str] = None,
         user_id: Optional[str] = None,
         audio: Optional[Sequence[Audio]] = None,
@@ -2538,7 +2536,7 @@ class Team:
         files: Optional[Sequence[File]] = None,
         markdown: bool = False,
         stream_intermediate_steps: bool = False,  # type: ignore
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        knowledge_filters: Optional[dict[str, Any]] = None,
         **kwargs: Any,
     ) -> None:
         import textwrap
@@ -2559,7 +2557,7 @@ class Team:
 
         _response_content: str = ""
         _response_thinking: str = ""
-        reasoning_steps: List[ReasoningStep] = []
+        reasoning_steps: list[ReasoningStep] = []
 
         # Track tool calls by member and team
         member_tool_calls = {}  # type: ignore
@@ -2629,7 +2627,7 @@ class Team:
                         elif self.response_model is not None and isinstance(resp.content, BaseModel):
                             try:
                                 _response_content = JSON(resp.content.model_dump_json(exclude_none=True), indent=2)  # type: ignore
-                            except Exception as e:
+                            except (ValueError, TypeError) as e:
                                 print(_response_content)
                                 log_warning(f"Failed to convert response to JSON: {e}")
                         if resp.thinking is not None:
@@ -2895,7 +2893,7 @@ class Team:
                 final_panels.append(thinking_panel)
 
             # Add member tool calls and responses in correct order
-            for i, member_response in enumerate(self.run_response.member_responses if self.run_response else []):
+            for member_response in (self.run_response.member_responses if self.run_response else []):
                 member_id = None
                 if isinstance(member_response, RunResponse) and member_response.agent_id is not None:
                     member_id = member_response.agent_id
@@ -3040,7 +3038,7 @@ class Team:
 
     async def aprint_response(
         self,
-        message: Optional[Union[List, Dict, str, Message]] = None,
+        message: Optional[Union[list, dict, str, Message]] = None,
         *,
         stream: bool = False,
         stream_intermediate_steps: bool = False,
@@ -3050,13 +3048,13 @@ class Team:
         show_reasoning: bool = True,
         show_full_reasoning: bool = False,
         console: Optional[Any] = None,
-        tags_to_include_in_markdown: Optional[Set[str]] = None,
+        tags_to_include_in_markdown: Optional[set[str]] = None,
         audio: Optional[Sequence[Audio]] = None,
         images: Optional[Sequence[Image]] = None,
         videos: Optional[Sequence[Video]] = None,
         files: Optional[Sequence[File]] = None,
         markdown: Optional[bool] = None,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        knowledge_filters: Optional[dict[str, Any]] = None,
         **kwargs: Any,
     ) -> None:
         if not tags_to_include_in_markdown:
@@ -3387,12 +3385,12 @@ class Team:
 
     async def _aprint_response_stream(
         self,
-        message: Optional[Union[List, Dict, str, Message]] = None,
+        message: Optional[Union[list, dict, str, Message]] = None,
         console: Optional[Any] = None,
         show_message: bool = True,
         show_reasoning: bool = True,
         show_full_reasoning: bool = False,
-        tags_to_include_in_markdown: Optional[Set[str]] = None,
+        tags_to_include_in_markdown: Optional[set[str]] = None,
         session_id: Optional[str] = None,
         user_id: Optional[str] = None,
         audio: Optional[Sequence[Audio]] = None,
@@ -3421,11 +3419,11 @@ class Team:
 
         _response_content: str = ""
         _response_thinking: str = ""
-        reasoning_steps: List[ReasoningStep] = []
+        reasoning_steps: list[ReasoningStep] = []
 
         # Track tool calls by member and team
         member_tool_calls = {}  # type: ignore
-        team_tool_calls: List[ToolExecution] = []
+        team_tool_calls: list[ToolExecution] = []
 
         # Track processed tool calls to avoid duplicates
         processed_tool_calls = set()
@@ -3489,7 +3487,7 @@ class Team:
                         elif self.response_model is not None and isinstance(resp.content, BaseModel):
                             try:
                                 _response_content = JSON(resp.content.model_dump_json(exclude_none=True), indent=2)  # type: ignore
-                            except Exception as e:
+                            except Exception as e:  # noqa: BLE001
                                 log_warning(f"Failed to convert response to JSON: {e}")
                         if resp.thinking is not None:
                             _response_thinking += resp.thinking
@@ -3689,7 +3687,7 @@ class Team:
                 final_panels.append(thinking_panel)
 
             # Add member tool calls and responses in correct order
-            for i, member_response in enumerate(self.run_response.member_responses if self.run_response else []):
+            for member_response in (self.run_response.member_responses if self.run_response else []):
                 member_id = None
                 if isinstance(member_response, RunResponse) and member_response.agent_id is not None:
                     member_id = member_response.agent_id
@@ -3861,18 +3859,16 @@ class Team:
 
     def _get_member_name(self, entity_id: str) -> str:
         for member in self.members:
-            if isinstance(member, Agent):
-                if member.agent_id == entity_id:
-                    return member.name or entity_id
-            elif isinstance(member, Team):
-                if member.team_id == entity_id:
-                    return member.name or entity_id
+            if isinstance(member, Agent) and member.agent_id == entity_id:
+                return member.name or entity_id
+            elif isinstance(member, Team) and member.team_id == entity_id:
+                return member.name or entity_id
         return entity_id
 
     def _parse_response_content(
         self,
         run_response: Union[TeamRunResponse, RunResponse],
-        tags_to_include_in_markdown: Set[str],
+        tags_to_include_in_markdown: set[str],
         show_markdown: bool = True,
     ) -> Any:
         from rich.json import JSON
@@ -3902,7 +3898,7 @@ class Team:
         emoji: str = ":sunglasses:",
         stream: bool = False,
         markdown: bool = False,
-        exit_on: Optional[List[str]] = None,
+        exit_on: Optional[list[str]] = None,
         **kwargs: Any,
     ) -> None:
         from rich.prompt import Prompt
@@ -3951,7 +3947,7 @@ class Team:
             async for item in reason_generator:
                 yield item
 
-    def _calculate_session_metrics(self, messages: List[Message]) -> SessionMetrics:
+    def _calculate_session_metrics(self, messages: list[Message]) -> SessionMetrics:
         session_metrics = SessionMetrics()
         assistant_message_role = self.model.assistant_message_role if self.model is not None else "assistant"
 
@@ -3962,7 +3958,7 @@ class Team:
 
         return session_metrics
 
-    def _calculate_full_team_session_metrics(self, messages: List[Message]) -> SessionMetrics:
+    def _calculate_full_team_session_metrics(self, messages: list[Message]) -> SessionMetrics:
         current_session_metrics = self.session_metrics or self._calculate_session_metrics(messages)
         current_session_metrics = replace(current_session_metrics)
         assistant_message_role = self.model.assistant_message_role if self.model is not None else "assistant"
@@ -3977,8 +3973,8 @@ class Team:
                             current_session_metrics += m.metrics
         return current_session_metrics
 
-    def _aggregate_metrics_from_messages(self, messages: List[Message]) -> Dict[str, Any]:
-        aggregated_metrics: Dict[str, Any] = defaultdict(list)
+    def _aggregate_metrics_from_messages(self, messages: list[Message]) -> dict[str, Any]:
+        aggregated_metrics: dict[str, Any] = defaultdict(list)
         assistant_message_role = self.model.assistant_message_role if self.model is not None else "assistant"
         for m in messages:
             if m.role == assistant_message_role and m.metrics is not None:
@@ -4162,8 +4158,8 @@ class Team:
 
             step_count = 1
             next_action = NextAction.CONTINUE
-            reasoning_messages: List[Message] = []
-            all_reasoning_steps: List[ReasoningStep] = []
+            reasoning_messages: list[Message] = []
+            all_reasoning_steps: list[ReasoningStep] = []
             log_debug("Starting Reasoning", center=True, symbol="=")
             while next_action == NextAction.CONTINUE and step_count < self.reasoning_max_steps:
                 log_debug(f"Step {step_count}", center=True, symbol="-")
@@ -4181,7 +4177,7 @@ class Team:
                         log_warning("Reasoning error. Reasoning steps are empty, continuing regular session...")
                         break
 
-                    reasoning_steps: List[ReasoningStep] = reasoning_agent_response.content.reasoning_steps
+                    reasoning_steps: list[ReasoningStep] = reasoning_agent_response.content.reasoning_steps
                     all_reasoning_steps.extend(reasoning_steps)
                     # Yield reasoning steps
                     if self.stream_intermediate_steps:
@@ -4218,7 +4214,7 @@ class Team:
                     next_action = get_next_action(reasoning_steps[-1])
                     if next_action == NextAction.FINAL_ANSWER:
                         break
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     log_error(f"Reasoning error: {e}")
                     break
 
@@ -4384,8 +4380,8 @@ class Team:
 
             step_count = 1
             next_action = NextAction.CONTINUE
-            reasoning_messages: List[Message] = []
-            all_reasoning_steps: List[ReasoningStep] = []
+            reasoning_messages: list[Message] = []
+            all_reasoning_steps: list[ReasoningStep] = []
             log_debug("Starting Reasoning", center=True, symbol="=")
             while next_action == NextAction.CONTINUE and step_count < self.reasoning_max_steps:
                 log_debug(f"Step {step_count}", center=True, symbol="-")
@@ -4403,7 +4399,7 @@ class Team:
                         log_warning("Reasoning error. Reasoning steps are empty, continuing regular session...")
                         break
 
-                    reasoning_steps: List[ReasoningStep] = reasoning_agent_response.content.reasoning_steps
+                    reasoning_steps: list[ReasoningStep] = reasoning_agent_response.content.reasoning_steps
                     all_reasoning_steps.extend(reasoning_steps)
                     # Yield reasoning steps
                     if self.stream_intermediate_steps:
@@ -4471,15 +4467,15 @@ class Team:
         content_type: Optional[str] = None,
         thinking: Optional[str] = None,
         run_state: RunStatus = RunStatus.running,
-        tools: Optional[List[ToolExecution]] = None,
+        tools: Optional[list[ToolExecution]] = None,
         reasoning_content: Optional[str] = None,
-        audio: Optional[List[AudioArtifact]] = None,
-        images: Optional[List[ImageArtifact]] = None,
-        videos: Optional[List[VideoArtifact]] = None,
+        audio: Optional[list[AudioArtifact]] = None,
+        images: Optional[list[ImageArtifact]] = None,
+        videos: Optional[list[VideoArtifact]] = None,
         response_audio: Optional[AudioResponse] = None,
         citations: Optional[Citations] = None,
         model: Optional[str] = None,
-        messages: Optional[List[Message]] = None,
+        messages: Optional[list[Message]] = None,
         created_at: Optional[int] = None,
         from_run_response: Optional[TeamRunResponse] = None,
     ) -> TeamRunResponse:
@@ -4548,7 +4544,7 @@ class Team:
                                 resolved_ctx_value = ctx_value()
                             if resolved_ctx_value is not None:
                                 self.context[ctx_key] = resolved_ctx_value
-                        except Exception as e:
+                        except Exception as e:  # noqa: BLE001
                             log_warning(f"Failed to resolve context for {ctx_key}: {e}")
                     else:
                         self.context[ctx_key] = ctx_value
@@ -4561,15 +4557,15 @@ class Team:
         session_id: str,
         user_id: Optional[str] = None,
         async_mode: bool = False,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
-        message: Optional[Union[str, List, Dict, Message]] = None,
+        knowledge_filters: Optional[dict[str, Any]] = None,
+        message: Optional[Union[str, list, dict, Message]] = None,
         images: Optional[Sequence[Image]] = None,
         videos: Optional[Sequence[Video]] = None,
         audio: Optional[Sequence[Audio]] = None,
         files: Optional[Sequence[File]] = None,
     ) -> None:
         # Prepare tools
-        _tools: List[Union[Toolkit, Callable, Function, Dict]] = []
+        _tools: list[Union[Toolkit, Callable, Function, dict]] = []
 
         # Add provided tools
         if self.tools is not None:
@@ -4738,7 +4734,7 @@ class Team:
                     self._functions_for_model[func.name] = func
                     self._tools_for_model.append({"type": "function", "function": func.to_dict()})
                     log_debug(f"Added tool {func.name}")
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     log_warning(f"Could not add tool {tool}: {e}")
 
     def get_members_system_message_content(self, indent: int = 0) -> str:
@@ -4795,7 +4791,7 @@ class Team:
             elif callable(self.system_message):
                 sys_message_content = self.system_message(agent=self)
                 if not isinstance(sys_message_content, str):
-                    raise Exception("system_message must return a string")
+                    raise ValueError("system_message must return a string")
 
             # Format the system message with the session state variables
             if self.add_state_in_messages:
@@ -4807,7 +4803,7 @@ class Team:
         # 1. Build and return the default system message for the Team.
         # 1.1 Build the list of instructions for the system message
         self.model = cast(Model, self.model)
-        instructions: List[str] = []
+        instructions: list[str] = []
         if self.instructions is not None:
             _instructions = self.instructions
             if callable(self.instructions):
@@ -4824,15 +4820,15 @@ class Team:
             instructions.extend(_model_instructions)
 
         # 1.3 Build a list of additional information for the system message
-        additional_information: List[str] = []
+        additional_information: list[str] = []
         # 1.3.1 Add instructions for using markdown
         if self.markdown and self.response_model is None:
             additional_information.append("Use markdown to format your answers.")
         # 1.3.2 Add the current datetime
         if self.add_datetime_to_instructions:
-            from datetime import datetime
+            from datetime import datetime, timezone
 
-            additional_information.append(f"The current time is {datetime.now()}")
+            additional_information.append(f"The current time is {datetime.now(timezone.utc)}")
 
         # 1.3.3 Add the current location
         if self.add_location_to_instructions:
@@ -5050,12 +5046,12 @@ class Team:
         *,
         session_id: str,
         user_id: Optional[str] = None,
-        message: Optional[Union[str, List, Dict, Message]] = None,
+        message: Optional[Union[str, list, dict, Message]] = None,
         audio: Optional[Sequence[Audio]] = None,
         images: Optional[Sequence[Image]] = None,
         videos: Optional[Sequence[Video]] = None,
         files: Optional[Sequence[File]] = None,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        knowledge_filters: Optional[dict[str, Any]] = None,
         **kwargs: Any,
     ) -> RunMessages:
         """This function returns a RunMessages object with the following attributes:
@@ -5132,13 +5128,13 @@ class Team:
 
     def _get_user_message(
         self,
-        message: Optional[Union[str, List, Dict, Message]] = None,
+        message: Optional[Union[str, list, dict, Message]] = None,
         user_id: Optional[str] = None,
         audio: Optional[Sequence[Audio]] = None,
         images: Optional[Sequence[Image]] = None,
         videos: Optional[Sequence[Video]] = None,
         files: Optional[Sequence[File]] = None,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        knowledge_filters: Optional[dict[str, Any]] = None,
         **kwargs,
     ):
         # Get references from the knowledge base to use in the user message
@@ -5151,7 +5147,7 @@ class Team:
             elif callable(message):
                 message_str = message(agent=self)
             else:
-                raise Exception("message must be a string or a callable when add_references is True")
+                raise ValueError("message must be a string or a callable when add_references is True")
 
             try:
                 retrieval_timer = Timer()
@@ -5171,7 +5167,7 @@ class Team:
                     self.run_response.extra_data.references.append(references)
                 retrieval_timer.stop()
                 log_debug(f"Time to get references: {retrieval_timer.elapsed:.4f}s")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 log_warning(f"Failed to get references: {e}")
 
         # Build user message if message is None, str or list
@@ -5241,7 +5237,7 @@ class Team:
         elif isinstance(message, dict):
             try:
                 return Message.model_validate(message)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 log_warning(f"Failed to validate message: {e}")
 
     def _format_message_with_state_variables(self, message: Any, user_id: Optional[str] = None) -> Any:
@@ -5271,11 +5267,11 @@ class Team:
         try:
             result = template.safe_substitute(format_variables)
             return result
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_warning(f"Template substitution failed: {e}")
             return message
 
-    def _convert_context_to_string(self, context: Dict[str, Any]) -> str:
+    def _convert_context_to_string(self, context: dict[str, Any]) -> str:
         """Convert the context dictionary to a string representation.
 
         Args:
@@ -5463,7 +5459,7 @@ class Team:
             """
             import json
 
-            history: List[Dict[str, Any]] = []
+            history: list[dict[str, Any]] = []
             if isinstance(self.memory, TeamMemory):
                 team_chats = self.memory.get_all_messages()
 
@@ -5534,10 +5530,10 @@ class Team:
         stream: bool = False,
         stream_intermediate_steps: bool = False,
         async_mode: bool = False,
-        images: Optional[List[Image]] = None,
-        videos: Optional[List[Video]] = None,
-        audio: Optional[List[Audio]] = None,
-        files: Optional[List[File]] = None,
+        images: Optional[list[Image]] = None,
+        videos: Optional[list[Video]] = None,
+        audio: Optional[list[Audio]] = None,
+        files: Optional[list[File]] = None,
     ) -> Function:
         if not images:
             images = []
@@ -5549,7 +5545,7 @@ class Team:
             files = []
 
         def run_member_agents(
-            task_description: str, expected_output: Optional[str] = None
+            task_description: str, expected_output: str | None = None
         ) -> Iterator[Union[RunResponseEvent, TeamRunResponseEvent, str]]:
             """
             Send the same task to all the member agents and return the responses.
@@ -5620,14 +5616,14 @@ class Team:
                             elif (
                                 member_agent_run_response.tools is not None and len(member_agent_run_response.tools) > 0
                             ):
-                                yield f"Agent {member_agent.name}: {','.join([tool.result for tool in member_agent_run_response.tools])}"  # type: ignore
+                                yield f"Agent {member_agent.name}: {','.join(tool.result for tool in member_agent_run_response.tools)}"  # type: ignore
                         elif issubclass(type(member_agent_run_response.content), BaseModel):
                             yield f"Agent {member_agent.name}: {member_agent_run_response.content.model_dump_json(indent=2)}"  # type: ignore
                         else:
                             import json
 
                             yield f"Agent {member_agent.name}: {json.dumps(member_agent_run_response.content, indent=2)}"
-                    except Exception as e:
+                    except (AttributeError, TypeError, ValueError) as e:
                         yield f"Agent {member_agent.name}: Error - {str(e)}"
 
                 # Update the memory
@@ -5662,7 +5658,7 @@ class Team:
             use_team_logger()
 
         async def arun_member_agents(
-            task_description: str, expected_output: Optional[str] = None
+            task_description: str, expected_output: str | None = None
         ) -> AsyncIterator[str]:
             """
             Send the same task to all the member agents and return the responses.
@@ -5744,7 +5740,7 @@ class Team:
                                 return f"Agent {member_name}: {response.content}"
                             elif response.tools is not None and len(response.tools) > 0:
                                 return (
-                                    f"Agent {member_name}: {','.join([tool.get('content') for tool in response.tools])}"
+                                    f"Agent {member_name}: {','.join(tool.get('content') for tool in response.tools)}"
                                 )
                         elif issubclass(type(response.content), BaseModel):
                             return f"Agent {member_name}: {response.content.model_dump_json(indent=2)}"  # type: ignore
@@ -5752,7 +5748,7 @@ class Team:
                             import json
 
                             return f"Agent {member_name}: {json.dumps(response.content, indent=2)}"
-                    except Exception as e:
+                    except (AttributeError, TypeError, ValueError) as e:
                         return f"Agent {member_name}: Error - {str(e)}"
 
                     return f"Agent {member_name}: No Response"
@@ -5779,8 +5775,8 @@ class Team:
         return run_member_agents_func
 
     def _determine_team_context(
-        self, session_id: str, images: List[Image], videos: List[Video], audio: List[Audio]
-    ) -> Tuple[Optional[str], Optional[str]]:
+        self, session_id: str, images: list[Image], videos: list[Video], audio: list[Audio]
+    ) -> tuple[Optional[str], Optional[str]]:
         if isinstance(self.memory, TeamMemory):
             self.memory = cast(TeamMemory, self.memory)
             team_context_str = None
@@ -5820,11 +5816,11 @@ class Team:
         stream: bool = False,
         stream_intermediate_steps: bool = False,
         async_mode: bool = False,
-        images: Optional[List[Image]] = None,
-        videos: Optional[List[Video]] = None,
-        audio: Optional[List[Audio]] = None,
-        files: Optional[List[File]] = None,
-        knowledge_filters: Optional[Dict[str, Any]] = None,
+        images: Optional[list[Image]] = None,
+        videos: Optional[list[Video]] = None,
+        audio: Optional[list[Audio]] = None,
+        files: Optional[list[File]] = None,
+        knowledge_filters: Optional[dict[str, Any]] = None,
     ) -> Function:
         if not images:
             images = []
@@ -5937,7 +5933,7 @@ class Team:
                         import json
 
                         yield json.dumps(member_agent_run_response.content, indent=2)
-                except Exception as e:
+                except (TypeError, ValueError) as e:
                     yield str(e)
 
             # Afterward, switch back to the team logger
@@ -6066,7 +6062,7 @@ class Team:
                         import json
 
                         yield json.dumps(member_agent_run_response.content, indent=2)
-                except Exception as e:
+                except (TypeError, ValueError) as e:
                     yield str(e)
 
             # Afterward, switch back to the team logger
@@ -6152,7 +6148,7 @@ class Team:
             url_safe_member_id = None
         return url_safe_member_id
 
-    def _find_member_by_id(self, member_id: str) -> Optional[Tuple[int, Union[Agent, "Team"]]]:
+    def _find_member_by_id(self, member_id: str) -> Optional[tuple[int, Union[Agent, "Team"]]]:
         """
         Recursively search through team members and subteams to find an agent by name.
 
@@ -6305,7 +6301,7 @@ class Team:
                         import json
 
                         yield json.dumps(member_agent_run_response.content, indent=2)
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     yield str(e)
 
             # Afterward, switch back to the team logger
@@ -6432,7 +6428,7 @@ class Team:
                         import json
 
                         yield json.dumps(member_agent_run_response.content, indent=2)
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     yield str(e)
 
             # Afterward, switch back to the team logger
@@ -6757,14 +6753,14 @@ class Team:
                 # and populate self.team_session with the new session
                 self.write_to_storage(session_id=self.session_id, user_id=self.user_id)  # type: ignore
                 if self.team_session is None:
-                    raise Exception("Failed to create new TeamSession in storage")
+                    raise RuntimeError("Failed to create new TeamSession in storage")
                 log_debug(f"-*- Created TeamSession: {self.team_session.session_id}")
                 self._log_team_session(session_id=self.session_id, user_id=self.user_id)  # type: ignore
         return self.session_id
 
     def get_messages_for_session(
-        self, session_id: Optional[str] = None, user_id: Optional[str] = None
-    ) -> List[Message]:
+        self, session_id: str | None = None, user_id: str | None = None
+    ) -> list[Message]:
         """Get messages for a session"""
         _session_id = session_id or self.session_id
         if _session_id is None:
@@ -6788,7 +6784,7 @@ class Team:
         else:
             return []
 
-    def get_session_summary(self, session_id: Optional[str] = None, user_id: Optional[str] = None):
+    def get_session_summary(self, session_id: str | None = None, user_id: str | None = None):
         """Get the session summary for the given session ID and user ID."""
         if self.memory is None:
             return None
@@ -6807,7 +6803,7 @@ class Team:
         else:
             raise ValueError(f"Memory type {type(self.memory)} not supported")
 
-    def get_user_memories(self, user_id: Optional[str] = None):
+    def get_user_memories(self, user_id: str | None = None):
         """Get the user memories for the given user ID."""
         if self.memory is None:
             return None
@@ -6853,18 +6849,18 @@ class Team:
                 self.run_response.audio = []
             self.run_response.audio.append(audio)
 
-    def get_images(self) -> Optional[List[ImageArtifact]]:
+    def get_images(self) -> list[ImageArtifact] | None:
         return self.images
 
-    def get_videos(self) -> Optional[List[VideoArtifact]]:
+    def get_videos(self) -> list[VideoArtifact] | None:
         return self.videos
 
-    def get_audio(self) -> Optional[List[AudioArtifact]]:
+    def get_audio(self) -> list[AudioArtifact] | None:
         return self.audio
 
     def update_reasoning_content_from_tool_call(
-        self, run_response: TeamRunResponse, tool_name: str, tool_args: Dict[str, Any]
-    ) -> Optional[ReasoningStep]:
+        self, run_response: TeamRunResponse, tool_name: str, tool_args: dict[str, Any]
+    ) -> ReasoningStep | None:
         """Update reasoning_content based on tool calls that look like thinking or reasoning tools."""
 
         # Case 1: ReasoningTools.think (has title, thought, optional action and confidence)
@@ -6989,7 +6985,7 @@ class Team:
 
             # Add the metrics message to the reasoning_messages
             run_response.extra_data.reasoning_messages.append(metrics_message)
-        except Exception as e:
+        except (ImportError, AttributeError, TypeError, ValueError) as e:
             log_error(f"Failed to add reasoning metrics to extra_data: {str(e)}")
 
     ###########################################################################
@@ -6997,8 +6993,8 @@ class Team:
     ###########################################################################
 
     def get_relevant_docs_from_knowledge(
-        self, query: str, num_documents: Optional[int] = None, filters: Optional[Dict[str, Any]] = None, **kwargs
-    ) -> Optional[List[Union[Dict[str, Any], str]]]:
+        self, query: str, num_documents: int | None = None, filters: dict[str, Any] | None = None, **kwargs
+    ) -> list[dict[str, Any] | str] | None:
         """Return a list of references from the knowledge base"""
         from agno.document import Document
 
@@ -7022,14 +7018,14 @@ class Team:
 
             try:
                 sig = signature(self.retriever)
-                retriever_kwargs: Dict[str, Any] = {}
+                retriever_kwargs: dict[str, Any] = {}
                 if "team" in sig.parameters:
                     retriever_kwargs = {"team": self}
                 if "filters" in sig.parameters:
                     retriever_kwargs["filters"] = filters
                 retriever_kwargs.update({"query": query, "num_documents": num_documents, **kwargs})
                 return self.retriever(**retriever_kwargs)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 log_warning(f"Retriever failed: {e}")
                 raise e
         try:
@@ -7040,7 +7036,7 @@ class Team:
                 num_documents = self.knowledge.num_documents
 
             log_debug(f"Searching knowledge base with filters: {filters}")
-            relevant_docs: List[Document] = self.knowledge.search(
+            relevant_docs: list[Document] = self.knowledge.search(
                 query=query, num_documents=num_documents, filters=filters
             )
 
@@ -7049,7 +7045,7 @@ class Team:
                 return None
 
             return [doc.to_dict() for doc in relevant_docs]
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_warning(f"Error searching knowledge base: {e}")
             raise e
 
@@ -7080,7 +7076,7 @@ class Team:
 
             try:
                 sig = signature(self.retriever)
-                retriever_kwargs: Dict[str, Any] = {}
+                retriever_kwargs: dict[str, Any] = {}
                 if "team" in sig.parameters:
                     retriever_kwargs = {"team": self}
                 if "filters" in sig.parameters:
@@ -7099,7 +7095,7 @@ class Team:
                 num_documents = self.knowledge.num_documents
 
             log_debug(f"Searching knowledge base with filters: {filters}")
-            relevant_docs: List[Document] = await self.knowledge.async_search(
+            relevant_docs: list[Document] = await self.knowledge.async_search(
                 query=query, num_documents=num_documents, filters=filters
             )
 
@@ -7112,7 +7108,7 @@ class Team:
             log_warning(f"Error searching knowledge base: {e}")
             raise e
 
-    def _convert_documents_to_string(self, docs: List[Union[Dict[str, Any], str]]) -> str:
+    def _convert_documents_to_string(self, docs: list[Union[dict[str, Any], str]]) -> str:
         if docs is None or len(docs) == 0:
             return ""
 
@@ -7126,8 +7122,8 @@ class Team:
         return json.dumps(docs, indent=2)
 
     def _get_team_effective_filters(
-        self, knowledge_filters: Optional[Dict[str, Any]] = None
-    ) -> Optional[Dict[str, Any]]:
+        self, knowledge_filters: Optional[dict[str, Any]] = None
+    ) -> Optional[dict[str, Any]]:
         """
         Determine effective filters for the team, considering:
         1. Team-level filters (self.knowledge_filters)
@@ -7151,7 +7147,7 @@ class Team:
         return effective_filters
 
     def search_knowledge_base_function(
-        self, knowledge_filters: Optional[Dict[str, Any]] = None, async_mode: bool = False
+        self, knowledge_filters: Optional[dict[str, Any]] = None, async_mode: bool = False
     ) -> Function:
         """Factory function to create a search_knowledge_base function with filters."""
 
@@ -7223,11 +7219,11 @@ class Team:
         return Function.from_callable(search_knowledge_base_function, name="search_knowledge_base")
 
     def search_knowledge_base_with_agentic_filters_function(
-        self, knowledge_filters: Optional[Dict[str, Any]] = None, async_mode: bool = False
+        self, knowledge_filters: Optional[dict[str, Any]] = None, async_mode: bool = False
     ) -> Function:
         """Factory function to create a search_knowledge_base function with filters."""
 
-        def search_knowledge_base(query: str, filters: Optional[Dict[str, Any]] = None) -> str:
+        def search_knowledge_base(query: str, filters: Optional[dict[str, Any]] = None) -> str:
             """Use this function to search the knowledge base for information about a query.
 
             Args:
@@ -7261,7 +7257,7 @@ class Team:
                 return "No documents found"
             return self._convert_documents_to_string(docs_from_knowledge)
 
-        async def asearch_knowledge_base(query: str, filters: Optional[Dict[str, Any]] = None) -> str:
+        async def asearch_knowledge_base(query: str, filters: Optional[dict[str, Any]] = None) -> str:
             """Use this function to search the knowledge base for information about a query asynchronously.
 
             Args:
@@ -7304,7 +7300,7 @@ class Team:
     # Logging
     ###########################################################################
 
-    def _create_run_data(self) -> Dict[str, Any]:
+    def _create_run_data(self) -> dict[str, Any]:
         """Create and return the run data dictionary."""
         run_response_format = "text"
         if self.response_model is not None:
@@ -7320,7 +7316,7 @@ class Team:
                 if isinstance(func, Function)
             }
 
-        run_data: Dict[str, Any] = {
+        run_data: dict[str, Any] = {
             "functions": functions,
             "metrics": self.run_response.metrics,  # type: ignore
         }
@@ -7336,8 +7332,8 @@ class Team:
 
         return run_data
 
-    def _get_team_data(self) -> Dict[str, Any]:
-        team_data: Dict[str, Any] = {}
+    def _get_team_data(self) -> dict[str, Any]:
+        team_data: dict[str, Any] = {}
         if self.name is not None:
             team_data["name"] = self.name
         if self.team_id is not None:
@@ -7348,8 +7344,8 @@ class Team:
             team_data["mode"] = self.mode
         return team_data
 
-    def _get_session_data(self) -> Dict[str, Any]:
-        session_data: Dict[str, Any] = {}
+    def _get_session_data(self) -> dict[str, Any]:
+        session_data: dict[str, Any] = {}
         if self.session_name is not None:
             session_data["session_name"] = self.session_name
         if self.session_state is not None and len(self.session_state) > 0:
@@ -7417,7 +7413,7 @@ class Team:
                 ),
                 monitor=self.monitoring,
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_debug(f"Could not create team event: {e}")
 
     async def _alog_team_run(self, session_id: str, user_id: Optional[str] = None) -> None:
@@ -7441,7 +7437,7 @@ class Team:
                 ),
                 monitor=self.monitoring,
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_debug(f"Could not create team event: {e}")
 
     def _log_team_session(self, session_id: str, user_id: Optional[str] = None):
@@ -7461,12 +7457,12 @@ class Team:
                 ),
                 monitor=self.monitoring,
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_debug(f"Could not create team monitor: {e}")
 
     def _get_agentic_or_user_search_filters(
-        self, filters: Optional[Dict[str, Any]], effective_filters: Optional[Dict[str, Any]]
-    ) -> Dict[str, Any]:
+        self, filters: Optional[dict[str, Any]], effective_filters: Optional[dict[str, Any]]
+    ) -> dict[str, Any]:
         """Helper function to determine the final filters to use for the search.
 
         Args:
@@ -7508,7 +7504,7 @@ class Team:
                 ),
             )
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - platform registration is best-effort
             log_debug(f"Could not create team on platform: {e}")
 
     async def _aregister_team(self) -> None:
@@ -7529,10 +7525,10 @@ class Team:
                     workflow_id=self.workflow_id,
                 ),
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - registration failures are non-fatal
             log_debug(f"Could not create team on platform: {e}")
 
-    def to_platform_dict(self) -> Dict[str, Any]:
+    def to_platform_dict(self) -> dict[str, Any]:
         model = None
         if self.model is not None:
             model = {
@@ -7540,7 +7536,7 @@ class Team:
                 "model": self.model.id,
                 "provider": self.model.provider,
             }
-        tools: List[Dict[str, Any]] = []
+        tools: list[dict[str, Any]] = []
         if self.tools is not None:
             if not hasattr(self, "_tools_for_model") or self._tools_for_model is None:
                 team_model = self.model
