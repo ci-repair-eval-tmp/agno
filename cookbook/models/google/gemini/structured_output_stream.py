@@ -1,5 +1,3 @@
-from typing import Dict, List
-
 from agno.agent import Agent
 from agno.models.google import Gemini
 from pydantic import BaseModel, Field
@@ -18,11 +16,11 @@ class MovieScript(BaseModel):
         description="Genre of the movie. If not available, select action, thriller or romantic comedy.",
     )
     name: str = Field(..., description="Give a name to this movie")
-    characters: List[str] = Field(..., description="Name of characters for this movie.")
+    characters: list[str] = Field(..., description="Name of characters for this movie.")
     storyline: str = Field(
         ..., description="3 sentence storyline for the movie. Make it exciting!"
     )
-    rating: Dict[str, int] = Field(
+    rating: dict[str, int] = Field(
         ...,
         description="Your own rating of the movie. 1-10. Return a dictionary with the keys 'story' and 'acting'.",
     )

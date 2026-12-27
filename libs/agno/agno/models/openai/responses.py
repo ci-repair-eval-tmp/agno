@@ -1,6 +1,10 @@
+# ruff: noqa: UP006, UP045, UP035, BLE001, SIM102
+from __future__ import annotations
+
 import time
+from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
-from typing import Any, AsyncIterator, Dict, Iterator, List, Optional, Tuple, Type, Union
+from typing import Any, Dict, List, Optional, Tuple, Type, Union
 
 import httpx
 from pydantic import BaseModel

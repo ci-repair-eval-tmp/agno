@@ -1,5 +1,7 @@
+from __future__ import annotations
+
 import time
-from typing import List, Literal, Optional
+from typing import Literal
 
 from agno.storage.base import Storage
 from agno.storage.session import Session
@@ -24,12 +26,12 @@ class MySQLStorage(Storage):
     def __init__(
         self,
         table_name: str,
-        schema: Optional[str] = "ai",
-        db_url: Optional[str] = None,
-        db_engine: Optional[Engine] = None,
+        schema: str | None = "ai",
+        db_url: str | None = None,
+        db_engine: Engine | None = None,
         schema_version: int = 1,
         auto_upgrade_schema: bool = False,
-        mode: Optional[Literal["agent", "team", "workflow"]] = "agent",
+        mode: Literal["agent", "team", "workflow"] | None = "agent",
     ):
         """
         This class provides agent storage using a MySQL table.
@@ -51,7 +53,7 @@ class MySQLStorage(Storage):
             ValueError: If neither db_url nor db_engine is provided.
         """
         super().__init__(mode)
-        _engine: Optional[Engine] = db_engine
+        _engine: Engine | None = db_engine
         if _engine is None and db_url is not None:
             _engine = create_engine(db_url)
 
@@ -60,8 +62,8 @@ class MySQLStorage(Storage):
 
         # Database attributes
         self.table_name: str = table_name
-        self.schema: Optional[str] = schema
-        self.db_url: Optional[str] = db_url
+        self.schema: str | None = schema
+        self.db_url: str | None = db_url
         self.db_engine: Engine = _engine
         self.metadata: MetaData = MetaData(schema=self.schema)
         self.inspector = inspect(self.db_engine)
@@ -84,7 +86,7 @@ class MySQLStorage(Storage):
         return super().mode
 
     @mode.setter
-    def mode(self, value: Optional[Literal["agent", "team", "workflow"]]) -> None:
+    def mode(self, value: Literal["agent", "team", "workflow"] | None) -> None:
         """Set the mode and refresh the table if mode changes."""
         super(MySQLStorage, type(self)).mode.fset(self, value)  # type: ignore
         if value is not None:
@@ -180,7 +182,7 @@ class MySQLStorage(Storage):
             log_debug(f"Table '{self.table.fullname}' does{' not ' if not exists else ' '}exist")
             return exists
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f"Error checking if table exists: {e}")
             return False
 
@@ -247,15 +249,15 @@ class MySQLStorage(Storage):
                         else:
                             log_debug(f"Index {idx_name} already exists, skipping creation")
 
-                    except Exception as e:
+                    except Exception as e:  # noqa: BLE001
                         # Log the error but continue with other indexes
                         logger.warning(f"Error creating index {idx.name}: {e}")
 
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 logger.error(f"Could not create table: '{self.table.fullname}': {e}")
                 raise
 
-    def read(self, session_id: str, user_id: Optional[str] = None) -> Optional[Session]:
+    def read(self, session_id: str, user_id: str | None = None) -> Session | None:
         """
         Read an Session from the database.
 
@@ -278,7 +280,7 @@ class MySQLStorage(Storage):
                     return TeamSession.from_dict(result._mapping) if result is not None else None
                 elif self.mode == "workflow":
                     return WorkflowSession.from_dict(result._mapping) if result is not None else None
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             if "doesn't exist" in str(e) or "doesn't exist" in str(e):
                 log_debug(f"Table does not exist: {self.table.name}")
                 log_debug("Creating table for future transactions")
@@ -287,7 +289,7 @@ class MySQLStorage(Storage):
                 log_debug(f"Exception reading from table: {e}")
         return None
 
-    def get_all_session_ids(self, user_id: Optional[str] = None, entity_id: Optional[str] = None) -> List[str]:
+    def get_all_session_ids(self, user_id: str | None = None, entity_id: str | None = None) -> list[str]:
         """
         Get all session IDs, optionally filtered by user_id and/or entity_id.
 
@@ -317,14 +319,14 @@ class MySQLStorage(Storage):
                 # execute query
                 rows = sess.execute(stmt).fetchall()
                 return [row[0] for row in rows] if rows is not None else []
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_debug(f"Exception reading from table: {e}")
             log_debug(f"Table does not exist: {self.table.name}")
             log_debug("Creating table for future transactions")
             self.create()
         return []
 
-    def get_all_sessions(self, user_id: Optional[str] = None, entity_id: Optional[str] = None) -> List[Session]:
+    def get_all_sessions(self, user_id: str | None = None, entity_id: str | None = None) -> list[Session]:
         """
         Get all sessions, optionally filtered by user_id and/or entity_id.
 
@@ -361,7 +363,7 @@ class MySQLStorage(Storage):
                         return [WorkflowSession.from_dict(row._mapping) for row in rows]  # type: ignore
                 else:
                     return []
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_debug(f"Exception reading from table: {e}")
             log_debug(f"Table does not exist: {self.table.name}")
             log_debug("Creating table for future transactions")
@@ -370,10 +372,10 @@ class MySQLStorage(Storage):
 
     def get_recent_sessions(
         self,
-        user_id: Optional[str] = None,
-        entity_id: Optional[str] = None,
-        limit: Optional[int] = 2,
-    ) -> List[Session]:
+        user_id: str | None = None,
+        entity_id: str | None = None,
+        limit: int | None = 2,
+    ) -> list[Session]:
         """Get the last N sessions, ordered by created_at descending.
 
         Args:
@@ -408,9 +410,9 @@ class MySQLStorage(Storage):
                 # Execute query
                 rows = sess.execute(stmt).fetchall()
                 if rows is not None:
-                    sessions: List[Session] = []
+                    sessions: list[Session] = []
                     for row in rows:
-                        session: Optional[Session] = None
+                        session: Session | None = None
                         if self.mode == "agent":
                             session = AgentSession.from_dict(row._mapping)  # type: ignore
                         elif self.mode == "team":
@@ -423,7 +425,7 @@ class MySQLStorage(Storage):
                     return sessions
                 return []
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             if "doesn't exist" in str(e) or "doesn't exist" in str(e):
                 log_debug(f"Table does not exist: {self.table.name}")
                 log_debug("Creating table for future transactions")
@@ -466,11 +468,11 @@ class MySQLStorage(Storage):
                         sess.commit()
                         self._schema_up_to_date = True
                         log_info("Schema upgrade completed successfully")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f"Error during schema upgrade: {e}")
             raise
 
-    def upsert(self, session: Session, create_and_retry: bool = True) -> Optional[Session]:
+    def upsert(self, session: Session, create_and_retry: bool = True) -> Session | None:
         """
         Insert or update an Session in the database.
 
@@ -557,7 +559,7 @@ class MySQLStorage(Storage):
                     )
 
                 sess.execute(stmt)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             if create_and_retry and not self.table_exists():
                 log_debug(f"Table does not exist: {self.table.name}")
                 log_debug("Creating table and retrying upsert")
@@ -571,7 +573,7 @@ class MySQLStorage(Storage):
                 return None
         return self.read(session_id=session.session_id)
 
-    def delete_session(self, session_id: Optional[str] = None):
+    def delete_session(self, session_id: str | None = None):
         """
         Delete a session from the database.
 
@@ -594,7 +596,7 @@ class MySQLStorage(Storage):
                     log_debug(f"No session found with session_id: {session_id}")
                 else:
                     log_debug(f"Successfully deleted session with session_id: {session_id}")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             logger.error(f"Error deleting session: {e}")
 
     def drop(self) -> None:

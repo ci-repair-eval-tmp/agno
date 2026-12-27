@@ -1,5 +1,5 @@
 from dataclasses import replace
-from typing import Iterator
+from collections.abc import Iterator
 
 from agno.agent import Agent
 from agno.agent.metrics import SessionMetrics

@@ -1,6 +1,9 @@
+from __future__ import annotations
+
 import json
+from collections.abc import Callable
 from os import getenv
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any
 from urllib.parse import urlparse
 
 from agno.tools import Toolkit
@@ -17,8 +20,8 @@ except ImportError:
 class OxylabsTools(Toolkit):
     def __init__(
         self,
-        username: Optional[str] = None,
-        password: Optional[str] = None,
+        username: str | None = None,
+        password: str | None = None,
         **kwargs,
     ):
         self.username = username or getenv("OXYLABS_USERNAME")
@@ -33,11 +36,11 @@ class OxylabsTools(Toolkit):
             log_debug(f"Initializing Oxylabs client with username: {self.username[:5]}...")
             self.client = RealtimeClient(self.username, self.password)
             log_debug("Oxylabs client initialized successfully")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log_debug(f"Failed to initialize Oxylabs client: {e}")
             raise
 
-        tools: List[Callable[..., str]] = [
+        tools: list[Callable[..., str]] = [
             self.search_google,
             self.get_amazon_product,
             self.search_amazon_products,
@@ -114,7 +117,7 @@ class OxylabsTools(Toolkit):
             log_info(f"Google search completed. Found {len(search_results)} results")
             return json.dumps(response_data, indent=2)
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             error_msg = f"Google search failed: {str(e)}"
             log_error(error_msg)
             return self._error_response("search_google", error_msg, {"query": query})
@@ -206,7 +209,7 @@ class OxylabsTools(Toolkit):
             log_info(f"Amazon product lookup completed for ASIN {asin}")
             return json.dumps(response_data, indent=2)
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             error_msg = f"Amazon product lookup failed: {str(e)}"
             log_error(error_msg)
             return self._error_response("get_amazon_product", error_msg, {"asin": asin})
@@ -267,23 +270,22 @@ class OxylabsTools(Toolkit):
 
                 elif hasattr(result, "content_parsed") and result.content_parsed:
                     content = result.content_parsed
-                    if hasattr(content, "results") and content.results:
-                        if hasattr(content.results, "organic"):
-                            organic_results = content.results.organic
-                            for item in organic_results:
-                                products.append(
-                                    {
-                                        "title": getattr(item, "title", "").strip(),
-                                        "asin": getattr(item, "asin", "").strip(),
-                                        "price": getattr(item, "price", 0),
-                                        "currency": getattr(item, "currency", ""),
-                                        "rating": getattr(item, "rating", 0),
-                                        "reviews_count": getattr(item, "reviews_count", 0),
-                                        "url": getattr(item, "url", "").strip(),
-                                        "position": getattr(item, "pos", 0),
-                                        "image": getattr(item, "image", "").strip(),
-                                    }
-                                )
+                    if hasattr(content, "results") and content.results and hasattr(content.results, "organic"):
+                        organic_results = content.results.organic
+                        for item in organic_results:
+                            products.append(
+                                {
+                                    "title": getattr(item, "title", "").strip(),
+                                    "asin": getattr(item, "asin", "").strip(),
+                                    "price": getattr(item, "price", 0),
+                                    "currency": getattr(item, "currency", ""),
+                                    "rating": getattr(item, "rating", 0),
+                                    "reviews_count": getattr(item, "reviews_count", 0),
+                                    "url": getattr(item, "url", "").strip(),
+                                    "position": getattr(item, "pos", 0),
+                                    "image": getattr(item, "image", "").strip(),
+                                }
+                            )
 
             response_data = {
                 "tool": "search_amazon_products",
@@ -294,7 +296,7 @@ class OxylabsTools(Toolkit):
             log_debug(f"Amazon search completed. Found {len(products)} products")
             return json.dumps(response_data, indent=2)
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             error_msg = f"Amazon search failed: {str(e)}"
             log_error(error_msg)
             return self._error_response("search_amazon_products", error_msg, {"query": query})
@@ -323,7 +325,7 @@ class OxylabsTools(Toolkit):
                 parsed_url = urlparse(url)
                 if not parsed_url.netloc:
                     return self._error_response("scrape_website", f"Invalid URL format: {url}. Missing domain name")
-            except Exception:
+            except Exception:  # noqa: BLE001
                 return self._error_response("scrape_website", f"Invalid URL format: {url}")
 
             if not isinstance(render_javascript, bool):
@@ -351,7 +353,7 @@ class OxylabsTools(Toolkit):
                         content_length = len(content_str)
                         content_preview = content_str[:1000] if content_length > 1000 else content_str
                         content_info["scraped"] = True
-                    except Exception as e:
+                    except Exception as e:  # noqa: BLE001
                         log_debug(f"Could not process content: {e}")
                         content_preview = "Content available but processing failed"
                         content_info["scraped"] = False
@@ -374,12 +376,12 @@ class OxylabsTools(Toolkit):
             log_debug(f"Website scraping completed for {url}")
             return json.dumps(response_data, indent=2)
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             error_msg = f"Website scraping failed: {str(e)}"
             log_error(error_msg)
             return self._error_response("scrape_website", error_msg, {"url": url})
 
-    def _error_response(self, tool_name: str, error_message: str, context: Optional[Dict[str, Any]] = None) -> str:
+    def _error_response(self, tool_name: str, error_message: str, context: dict[str, Any] | None = None) -> str:
         """Generate a standardized error response."""
         error_data = {"tool": tool_name, "error": error_message, "context": context or {}}
         return json.dumps(error_data, indent=2)
