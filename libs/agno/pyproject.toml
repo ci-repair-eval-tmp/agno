@@ -92,7 +92,9 @@ duckdb = ["duckdb"]
 elevenlabs = ["elevenlabs"]
 exa = ["exa_py"]
 fal = ["fal_client"]
-firecrawl = ["firecrawl-py"]
+# firecrawl-py 4.x dropped the v1 SDK surface this tool is written against
+# (top-level `ScrapeOptions`, renamed to `V1ScrapeOptions`), so cap the extra.
+firecrawl = ["firecrawl-py<4.0.0"]
 crawl4ai= ["crawl4ai"]
 github = ["PyGithub"]
 gmail = ["google-api-python-client", "google-auth-httplib2", "google-auth-oauthlib"]
