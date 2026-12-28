@@ -4,16 +4,25 @@ import json
 from unittest.mock import MagicMock, patch
 
 import pytest
-from atlassian import Confluence
 
 from agno.tools.confluence import ConfluenceTools
 
 
 @pytest.fixture
 def mock_confluence():
-    """Create a mock Confluence client."""
+    """Create a mock Confluence client.
+
+    The client double is a plain MagicMock on purpose: ``atlassian-python-api`` does
+    not guarantee that every Confluence operation is a statically declared attribute
+    of the ``Confluence`` class (some are resolved dynamically, and the set of
+    attributes changes between releases). Deriving a strict ``spec`` from the
+    installed class therefore couples these unit tests to an optional third-party
+    release and makes the fixture fail while it is being configured, before any
+    ConfluenceTools behaviour is exercised. The tests below assert the exact client
+    calls that ConfluenceTools must make, which is the behaviour under test.
+    """
     with patch("agno.tools.confluence.Confluence") as mock_confluence_class:
-        mock_client = MagicMock(spec=Confluence)
+        mock_client = MagicMock()
         mock_confluence_class.return_value = mock_client
         yield mock_client
 
