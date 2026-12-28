@@ -89,7 +89,10 @@ ddg = ["duckduckgo-search"]
 duckdb = ["duckdb"]
 newspaper = ["newspaper4k", "lxml_html_clean"]
 youtube = ["youtube_transcript_api"]
-firecrawl = ["firecrawl-py"]
+# firecrawl-py 4.x renamed `ScrapeOptions` to `V1ScrapeOptions` and replaced the
+# `scrape_url`/`crawl_url`/`map_url` client methods; the toolkit in
+# agno/tools/firecrawl.py targets the pre-4 API, so keep the upper bound.
+firecrawl = ["firecrawl-py<4"]
 github = ["PyGithub"]
 gmail = ["google-api-python-client", "google-auth-httplib2", "google-auth-oauthlib"]
 googlemaps = ["googlemaps", "google-maps-places"]
