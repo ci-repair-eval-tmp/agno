@@ -90,7 +90,9 @@ webex = ["webexpythonsdk"]
 mcp = ["mcp"]
 browserbase = ["browserbase", "playwright"]
 agentql = ["agentql"]
-confluence = ["atlassian-python-api"]
+# atlassian-python-api 5.x removed/relocated the Confluence client methods used by
+# agno.tools.confluence, so keep the known-compatible 4.x line.
+confluence = ["atlassian-python-api<5"]
 zep = ["zep-cloud"]
 
 # Dependencies for Storage
