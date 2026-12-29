@@ -82,6 +82,15 @@ async def async_process_image_page(doc_name: str, page_number: int, page: Any) -
     )
 
 
+def _get_doc_name(pdf: Union[str, Path, IO[Any]]) -> str:
+    """Derive a stable document name from the PDF filename, not its full path."""
+    try:
+        source = getattr(pdf, "name", pdf)
+        return Path(source).name.split(".")[0].replace(" ", "_")
+    except (AttributeError, TypeError, ValueError):
+        return "pdf"
+
+
 class BasePDFReader(Reader):
     def _build_chunked_documents(self, documents: List[Document]) -> List[Document]:
         chunked_documents: List[Document] = []
@@ -94,15 +103,7 @@ class PDFReader(BasePDFReader):
     """Reader for PDF files"""
 
     def read(self, pdf: Union[str, Path, IO[Any]]) -> List[Document]:
-        try:
-            if isinstance(pdf, str):
-                # Use the full path to ensure uniqueness
-                doc_name = pdf.replace("/", "_").replace(" ", "_")
-            else:
-                # Use the full path for file objects as well
-                doc_name = pdf.name.replace("/", "_").replace(" ", "_")
-        except Exception:
-            doc_name = "pdf"
+        doc_name = _get_doc_name(pdf)
 
         log_info(f"Reading: {doc_name}")
 
@@ -127,15 +128,7 @@ class PDFReader(BasePDFReader):
         return documents
 
     async def async_read(self, pdf: Union[str, Path, IO[Any]]) -> List[Document]:
-        try:
-            if isinstance(pdf, str):
-                # Use the full path to ensure uniqueness
-                doc_name = pdf.replace("/", "_").replace(" ", "_")
-            else:
-                # Use the full path for file objects as well
-                doc_name = pdf.name.replace("/", "_").replace(" ", "_")
-        except Exception:
-            doc_name = "pdf"
+        doc_name = _get_doc_name(pdf)
 
         log_info(f"Reading: {doc_name}")
 
