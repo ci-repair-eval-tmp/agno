@@ -81,7 +81,10 @@ webex = ["webexpythonsdk"]
 mcp = ["mcp"]
 browserbase = ["browserbase", "playwright"]
 agentql = ["agentql"]
-confluence = ["atlassian-python-api"]
+# ConfluenceTools is written against the 3.x/4.x atlassian-python-api client surface
+# (get_all_spaces, get_page_by_title, get_all_pages_from_space, create_page, update_page);
+# the 5.x major no longer exposes those client methods.
+confluence = ["atlassian-python-api<5"]
 zep = ["zep-cloud"]
 
 # Dependencies for Storage
