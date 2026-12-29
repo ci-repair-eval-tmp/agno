@@ -83,7 +83,10 @@ webex = ["webexpythonsdk"]
 mcp = ["mcp"]
 browserbase = ["browserbase", "playwright"]
 agentql = ["agentql"]
-confluence = ["atlassian-python-api"]
+# The 3.x API exports the Confluence helpers used by agno/tools/confluence.py.
+# atlassian-python-api 5.x no longer exposes them (CI run 198-001), so keep
+# this extra within the last known-compatible major line.
+confluence = ["atlassian-python-api<4"]
 zep = ["zep-cloud"]
 
 # Dependencies for Storage
