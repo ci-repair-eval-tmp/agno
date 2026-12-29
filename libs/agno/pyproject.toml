@@ -259,6 +259,15 @@ asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 120
+
+[tool.ruff.lint]
+# Declare the rule set explicitly instead of inheriting the defaults of
+# whatever `ruff` version is installed: CI installs ruff from the network and a
+# newer release silently broadened its defaults, turning ~9k optional-family
+# diagnostics (FA/UP/BLE/SIM/RUF...) into a hard failure for code that this
+# project never lint-gated.
+select = ["E4", "E7", "E9", "F"]
+
 # Ignore `F401` (import violations) in all `__init__.py` files
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]

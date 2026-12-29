@@ -90,6 +90,12 @@ class Mem0Tools(Toolkit):
             if isinstance(content, dict):
                 log_debug("Wrapping dict message into content string")
                 content = json.dumps(content)
+            elif not isinstance(content, str):
+                # Normalise any other content type to a string: the mem0 client
+                # requires `content` to be a string, so passing e.g. an int through
+                # would be a type error at runtime.
+                log_debug(f"Converting content of type {type(content).__name__} to string")
+                content = str(content)
             messages_list = [{"role": "user", "content": content}]
 
             result = self.client.add(
