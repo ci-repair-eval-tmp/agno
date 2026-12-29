@@ -172,26 +172,22 @@ def test_generate_image_failure(mock_post, azure_openai_tools, mock_agent):
     mock_agent.add_image.assert_not_called()
 
 
-def test_generate_image_missing_credentials(azure_openai_tools, mock_agent):
+def test_generate_image_missing_credentials(mock_agent):
     """Test image generation with missing credentials."""
-    # Remove the required environment variables
-    with patch.dict(
-        "os.environ",
-        {"AZURE_OPENAI_API_KEY": "", "AZURE_OPENAI_ENDPOINT": "", "AZURE_OPENAI_IMAGE_DEPLOYMENT": ""},
-        clear=True,
-    ):
-        # Reset the tool with empty credentials
-        azure_openai_tools.api_key = None
-        azure_openai_tools.azure_endpoint = None
-        azure_openai_tools.dalle_deployment = None
+    # Build a tool with no credentials at all: nothing is configured, so the tool
+    # never computes a DALL-E base URL and never registers the DALL-E function.
+    # The HTTP layer is patched so a regression cannot reach the network.
+    with patch.dict("os.environ", {}, clear=True), patch("agno.tools.azure_openai.post") as mock_post:
+        tools = AzureOpenAITools()
 
         # Call the generate_image function
-        result = azure_openai_tools.generate_image(agent=mock_agent, prompt="A test prompt")
+        result = tools.generate_image(agent=mock_agent, prompt="A test prompt")
 
     # Verify the error message
     assert "not properly initialized" in result
 
     # Make sure no API call was made and no image was added
+    mock_post.assert_not_called()
     mock_agent.add_image.assert_not_called()
 
 
