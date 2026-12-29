@@ -147,22 +147,26 @@ async def test_async_read_multi_page_csv(csv_reader, multi_page_csv_file):
 
     # Check first page
     assert documents[0].name == "multi_page"
-    assert documents[0].id == "multi_page_page1_1"
+    # Readers generate a unique id per document and the chunker appends the chunk number
+    assert documents[0].id.endswith("_1")
     assert documents[0].meta_data["page"] == 1
     assert documents[0].meta_data["start_row"] == 1
     assert documents[0].meta_data["rows"] == 5
 
     # Check second page
-    assert documents[1].id == "multi_page_page2_1"
+    assert documents[1].id.endswith("_1")
     assert documents[1].meta_data["page"] == 2
     assert documents[1].meta_data["start_row"] == 6
     assert documents[1].meta_data["rows"] == 5
 
     # Check third page
-    assert documents[2].id == "multi_page_page3_1"
+    assert documents[2].id.endswith("_1")
     assert documents[2].meta_data["page"] == 3
     assert documents[2].meta_data["start_row"] == 11
     assert documents[2].meta_data["rows"] == 1
+
+    # Page numbers are carried in meta_data, while the document ids must stay unique
+    assert len({document.id for document in documents}) == len(documents)
 
 
 @pytest.mark.asyncio
