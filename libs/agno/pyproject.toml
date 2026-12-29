@@ -99,7 +99,10 @@ webex = ["webexpythonsdk"]
 mcp = ["mcp"]
 browserbase = ["browserbase", "playwright"]
 agentql = ["agentql"]
-confluence = ["atlassian-python-api"]
+# Pinned: 5.x releases of atlassian-python-api no longer expose the Confluence v1 methods
+# used by agno/tools/confluence.py (get_all_spaces, get_page_by_title,
+# get_all_pages_from_space, create_page, update_page), so the extra must stay on 3.x.
+confluence = ["atlassian-python-api==3.41.16"]
 zep = ["zep-cloud"]
 google_bigquery = ["google-cloud-bigquery"]
 
