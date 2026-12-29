@@ -6,9 +6,17 @@ from agno.tools import Toolkit
 from agno.utils.log import logger
 
 try:
-    from firecrawl import FirecrawlApp, ScrapeOptions  # type: ignore[attr-defined]
+    from firecrawl import FirecrawlApp  # type: ignore[attr-defined]
 except ImportError:
     raise ImportError("`firecrawl-py` not installed. Please install using `pip install firecrawl-py`")
+
+# firecrawl-py 2.x renamed the v1 scrape options model from `ScrapeOptions` to
+# `V1ScrapeOptions`. Resolve whichever name the installed version exposes so the
+# toolkit keeps working with both the old and the new Firecrawl client.
+try:
+    from firecrawl import ScrapeOptions  # type: ignore[attr-defined]
+except ImportError:
+    from firecrawl import V1ScrapeOptions as ScrapeOptions  # type: ignore[attr-defined,no-redef]
 
 
 class CustomJSONEncoder(json.JSONEncoder):
