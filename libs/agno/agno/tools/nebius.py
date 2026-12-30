@@ -6,7 +6,7 @@ from agno.agent import Agent
 from agno.media import ImageArtifact
 from agno.models.nebius import Nebius
 from agno.tools import Toolkit
-from agno.utils.log import log_debug, log_error, log_warning
+from agno.utils.log import log_error, log_warning
 
 
 class NebiusTools(Toolkit):
@@ -99,7 +99,7 @@ class NebiusTools(Toolkit):
                 agent.add_image(
                     ImageArtifact(
                         id=media_id,
-                        content=image_base64,
+                        content=image_base64.encode("utf-8"),
                         mime_type="image/png",
                         original_prompt=prompt
                     )
