@@ -81,7 +81,7 @@ class Agent:
     session_name: Optional[str] = None
     # Session state (stored in the database to persist across runs)
     session_state: Optional[Dict[str, Any]] = None
-    search_previous_sessions_history: bool = False
+    search_previous_sessions_history: Optional[bool] = False
     number_of_sessions: Optional[int] = None
 
     # --- Agent Context ---
@@ -5805,7 +5805,7 @@ class Agent:
 
         return effective_filters
 
-    def get_previous_sessions_messages_function(self, number_of_sessions: int = 3) -> Callable:
+    def get_previous_sessions_messages_function(self, number_of_sessions: Optional[int] = None) -> Callable:
         """Factory function to create a get_previous_session_messages function.
 
         Args:
@@ -5815,6 +5815,7 @@ class Agent:
         Returns:
             Callable: A function that retrieves messages from previous sessions
         """
+        effective_number_of_sessions = 3 if number_of_sessions is None else number_of_sessions
 
         def get_previous_session_messages(max_messages_per_session: int = 10) -> str:
             """Use this function to retrieve messages from previous chat sessions.
@@ -5833,7 +5834,7 @@ class Agent:
 
             sessions = self.storage.get_all_sessions(user_id=self.user_id)
             sorted_sessions = sorted(sessions, key=lambda x: x.created_at if x.created_at else 0, reverse=True)
-            selected_sessions = sorted_sessions[:number_of_sessions]
+            selected_sessions = sorted_sessions[:effective_number_of_sessions]
 
             all_messages = []
             seen_message_pairs = set()
