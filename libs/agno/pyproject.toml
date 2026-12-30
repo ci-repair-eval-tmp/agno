@@ -111,7 +111,7 @@ valyu = ["valyu"]
 webex = ["webexpythonsdk"]
 yfinance = ["yfinance"]
 youtube = ["youtube_transcript_api"]
-zep = ["zep-cloud"]
+zep = ["zep-cloud==2.22.1"]
 daytona=["daytona"]
 oxylabs = ["oxylabs"]
 
