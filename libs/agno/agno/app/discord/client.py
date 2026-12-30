@@ -1,5 +1,5 @@
 from os import getenv
-from typing import Optional
+from typing import Optional, Union
 
 import requests
 
@@ -24,7 +24,7 @@ except (ImportError, ModuleNotFoundError):
 class RequiresConfirmationView(discord.ui.View):
     def __init__(self):
         super().__init__()
-        self.value = None
+        self.value: Optional[bool] = None
 
     @discord.ui.button(label="Confirm", style=discord.ButtonStyle.primary)
     async def confirm(self, interaction: discord.Interaction, button: discord.ui.Button, ):
@@ -138,7 +138,7 @@ class DiscordClient:
                     )
                     await self._handle_response_in_thread(team_response, thread)
 
-    async def _handle_hitl(self, run_response: RunResponse | TeamRunResponse, thread: discord.Thread):
+    async def _handle_hitl(self, run_response: RunResponse, thread: discord.Thread):
         for tool in run_response.tools_requiring_confirmation:
             view = RequiresConfirmationView()
             await thread.send(f"Tool requiring confirmation: {tool.tool_name}", view=view)
@@ -170,8 +170,10 @@ class DiscordClient:
             return await self.agent.acontinue_run(run_response=run_response, )
         return None
 
-    async def _handle_response_in_thread(self, response: RunResponse, thread: discord.TextChannel):
-        if response.is_paused:
+    async def _handle_response_in_thread(
+        self, response: Union[RunResponse, TeamRunResponse], thread: discord.TextChannel
+    ):
+        if isinstance(response, RunResponse) and response.is_paused:
             response = await self._handle_hitl(response, thread)
 
         if response.reasoning_content:
