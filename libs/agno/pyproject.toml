@@ -91,7 +91,7 @@ duckdb = ["duckdb"]
 elevenlabs = ["elevenlabs"]
 exa = ["exa_py"]
 fal = ["fal_client"]
-firecrawl = ["firecrawl-py"]
+firecrawl = ["firecrawl-py<2.0.0"]
 github = ["PyGithub"]
 gmail = ["google-api-python-client", "google-auth-httplib2", "google-auth-oauthlib"]
 google_bigquery = ["google-cloud-bigquery"]
@@ -319,6 +319,7 @@ module = [
   "clip.*",
   "cohere.*",
   "crawl4ai.*",
+  "daytona_sdk.*",
   "docker.*",
   "docx.*",
   "duckdb.*",
