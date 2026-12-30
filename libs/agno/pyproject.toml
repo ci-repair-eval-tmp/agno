@@ -46,7 +46,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["mypy", "pytest", "pytest-asyncio", "pytest-cov", "pytest-mock", "ruff", "timeout-decorator", "types-pyyaml", "types-aiofiles", "fastapi", "uvicorn", "arxiv"]
+dev = ["mypy==1.15.0", "pytest", "pytest-asyncio", "pytest-cov", "pytest-mock", "ruff==0.11.10", "timeout-decorator", "types-pyyaml", "types-aiofiles", "fastapi", "uvicorn", "arxiv"]
 
 # Models integration test dependencies
 integration-tests = [
@@ -92,7 +92,7 @@ duckdb = ["duckdb"]
 elevenlabs = ["elevenlabs"]
 exa = ["exa_py"]
 fal = ["fal_client"]
-firecrawl = ["firecrawl-py"]
+firecrawl = ["firecrawl-py<2"]
 crawl4ai= ["crawl4ai"]
 github = ["PyGithub"]
 gmail = ["google-api-python-client", "google-auth-httplib2", "google-auth-oauthlib"]
@@ -106,7 +106,7 @@ todoist = ["todoist-api-python"]
 webex = ["webexpythonsdk"]
 yfinance = ["yfinance"]
 youtube = ["youtube_transcript_api"]
-zep = ["zep-cloud"]
+zep = ["zep-cloud==2.22.1"]
 
 # Dependencies for Storage
 sql = ["sqlalchemy"]
