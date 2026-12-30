@@ -1,6 +1,6 @@
 import asyncio
 from pathlib import Path
-from typing import IO, Any, List, Optional, Union
+from typing import IO, Any, List, Optional, Tuple, Union
 
 from agno.document.base import Document
 from agno.document.reader.base import Reader
@@ -82,6 +82,18 @@ async def async_process_image_page(doc_name: str, page_number: int, page: Any) -
     )
 
 
+def _get_pdf_name_and_id(pdf: Union[str, Path, IO[Any]]) -> Tuple[str, str]:
+    """Return a readable document name and a path-based unique identifier."""
+    try:
+        pdf_path = pdf if isinstance(pdf, (str, Path)) else pdf.name
+        path = Path(pdf_path)
+        doc_name = path.stem.replace(" ", "_")
+        doc_id = str(path).replace("\\", "_").replace("/", "_").replace(" ", "_")
+        return doc_name, doc_id
+    except Exception:
+        return "pdf", "pdf"
+
+
 class BasePDFReader(Reader):
     def _build_chunked_documents(self, documents: List[Document]) -> List[Document]:
         chunked_documents: List[Document] = []
@@ -94,15 +106,7 @@ class PDFReader(BasePDFReader):
     """Reader for PDF files"""
 
     def read(self, pdf: Union[str, Path, IO[Any]]) -> List[Document]:
-        try:
-            if isinstance(pdf, str):
-                # Use the full path to ensure uniqueness
-                doc_name = pdf.replace("/", "_").replace(" ", "_")
-            else:
-                # Use the full path for file objects as well
-                doc_name = pdf.name.replace("/", "_").replace(" ", "_")
-        except Exception:
-            doc_name = "pdf"
+        doc_name, doc_id = _get_pdf_name_and_id(pdf)
 
         log_info(f"Reading: {doc_name}")
 
@@ -117,7 +121,7 @@ class PDFReader(BasePDFReader):
             documents.append(
                 Document(
                     name=doc_name,
-                    id=f"{doc_name}_{page_number}",
+                    id=f"{doc_id}_{page_number}",
                     meta_data={"page": page_number},
                     content=page.extract_text(),
                 )
@@ -127,15 +131,7 @@ class PDFReader(BasePDFReader):
         return documents
 
     async def async_read(self, pdf: Union[str, Path, IO[Any]]) -> List[Document]:
-        try:
-            if isinstance(pdf, str):
-                # Use the full path to ensure uniqueness
-                doc_name = pdf.replace("/", "_").replace(" ", "_")
-            else:
-                # Use the full path for file objects as well
-                doc_name = pdf.name.replace("/", "_").replace(" ", "_")
-        except Exception:
-            doc_name = "pdf"
+        doc_name, doc_id = _get_pdf_name_and_id(pdf)
 
         log_info(f"Reading: {doc_name}")
 
@@ -148,7 +144,7 @@ class PDFReader(BasePDFReader):
         async def _process_document(doc_name: str, page_number: int, page: Any) -> Document:
             return Document(
                 name=doc_name,
-                id=f"{doc_name}_{page_number}",
+                id=f"{doc_id}_{page_number}",
                 meta_data={"page": page_number},
                 content=page.extract_text(),
             )
