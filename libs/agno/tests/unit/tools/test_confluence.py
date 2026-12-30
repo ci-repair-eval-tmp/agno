@@ -9,11 +9,23 @@ from atlassian import Confluence
 from agno.tools.confluence import ConfluenceTools
 
 
+# Methods used by ConfluenceTools. Keep them in the mock spec even if the
+# installed atlassian-python-api version no longer exposes every convenience
+# method on the Confluence class.
+_CONFLUENCE_TOOL_METHODS = [
+    "get_all_spaces",
+    "get_page_by_title",
+    "get_all_pages_from_space",
+    "create_page",
+    "update_page",
+]
+
+
 @pytest.fixture
 def mock_confluence():
     """Create a mock Confluence client."""
     with patch("agno.tools.confluence.Confluence") as mock_confluence_class:
-        mock_client = MagicMock(spec=Confluence)
+        mock_client = MagicMock(spec=dir(Confluence) + _CONFLUENCE_TOOL_METHODS)
         mock_confluence_class.return_value = mock_client
         yield mock_client
 
