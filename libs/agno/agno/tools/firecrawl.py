@@ -5,10 +5,38 @@ from typing import Any, Dict, List, Optional
 from agno.tools import Toolkit
 from agno.utils.log import logger
 
+
+def _legacy_firecrawl_method(method_name: str, replacement_name: str):
+    """Wrap a renamed firecrawl client method under its legacy v1 name."""
+
+    def wrapper(self, *args, **kwargs):
+        client = getattr(self, "v1", self)
+        method = getattr(client, method_name, None) or getattr(client, replacement_name, None)
+        if method is None:
+            raise AttributeError(f"FirecrawlApp has no method named {method_name!r}")
+        return method(*args, **kwargs)
+
+    return wrapper
+
+
 try:
     from firecrawl import FirecrawlApp, ScrapeOptions  # type: ignore[attr-defined]
 except ImportError:
-    raise ImportError("`firecrawl-py` not installed. Please install using `pip install firecrawl-py`")
+    try:
+        # firecrawl 4.x renamed the v1 model types.
+        from firecrawl import FirecrawlApp, V1ScrapeOptions as ScrapeOptions  # type: ignore[attr-defined]
+
+        # Retain the legacy method names used by this toolkit for callers (and
+        # test doubles) still working against firecrawl's v1 API.
+        for _legacy_name, _replacement_name in (
+            ("scrape_url", "scrape"),
+            ("crawl_url", "crawl"),
+            ("map_url", "map"),
+        ):
+            if not hasattr(FirecrawlApp, _legacy_name):
+                setattr(FirecrawlApp, _legacy_name, _legacy_firecrawl_method(_legacy_name, _replacement_name))
+    except ImportError:
+        raise ImportError("`firecrawl-py` not installed. Please install using `pip install firecrawl-py`")
 
 
 class CustomJSONEncoder(json.JSONEncoder):
