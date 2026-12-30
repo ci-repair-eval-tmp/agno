@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from os import getenv
 from typing import Optional
 
@@ -138,7 +140,7 @@ class DiscordClient:
                     )
                     await self._handle_response_in_thread(team_response, thread)
 
-    async def _handle_hitl(self, run_response: RunResponse | TeamRunResponse, thread: discord.Thread):
+    async def _handle_hitl(self, run_response: RunResponse, thread: discord.Thread):
         for tool in run_response.tools_requiring_confirmation:
             view = RequiresConfirmationView()
             await thread.send(f"Tool requiring confirmation: {tool.tool_name}", view=view)
@@ -146,7 +148,7 @@ class DiscordClient:
             tool.confirmed = view.value if view.value is not None else False
 
         for tool in run_response.tools_requiring_user_input:
-            input_schema: List[UserInputField] = tool.user_input_schema
+            input_schema: List[UserInputField] = tool.user_input_schema or []
             RequiresUserInputModal = type(
                 "RequiresUserInputModal",
                 (discord.ui.Modal,),
@@ -170,8 +172,10 @@ class DiscordClient:
             return await self.agent.acontinue_run(run_response=run_response, )
         return None
 
-    async def _handle_response_in_thread(self, response: RunResponse, thread: discord.TextChannel):
-        if response.is_paused:
+    async def _handle_response_in_thread(
+        self, response: RunResponse | TeamRunResponse, thread: discord.TextChannel
+    ):
+        if isinstance(response, RunResponse) and response.is_paused:
             response = await self._handle_hitl(response, thread)
 
         if response.reasoning_content:
