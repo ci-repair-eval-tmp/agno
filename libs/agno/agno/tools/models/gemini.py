@@ -86,6 +86,7 @@ class GeminiTools(Toolkit):
 
             # Extract image bytes
             image_bytes = response.generated_images[0].image.image_bytes
+            media_id: Optional[str] = None
             for generated_image in response.generated_images:
                 image_bytes = generated_image.image.image_bytes
                 if not image_bytes:
@@ -104,7 +105,9 @@ class GeminiTools(Toolkit):
                     )
                 )
                 log_debug(f"Successfully generated image {media_id} with model {self.image_model}")
-            return "Image generated successfully"
+            if media_id is None:
+                return "Failed to generate image: No valid image data extracted."
+            return f"Image generated successfully with ID: {media_id}"
 
         except Exception as e:
             log_error(f"Failed to generate image: Client or method not available ({e})")
@@ -144,6 +147,7 @@ class GeminiTools(Toolkit):
                 time.sleep(5)
                 operation = self.client.operations.get(operation=operation)
 
+            media_id: Optional[str] = None
             for video in operation.result.generated_videos:
                 generated_video = video.video
 
@@ -159,7 +163,9 @@ class GeminiTools(Toolkit):
                     )
                 )
                 log_debug(f"Successfully generated video {media_id} with model {self.video_model}")
-            return "Video generated successfully"
+            if media_id is None:
+                return "Failed to generate video: No valid video data extracted."
+            return f"Video generated successfully with ID: {media_id}"
         except Exception as e:
             log_error(f"Failed to generate video: {e}")
             return f"Failed to generate video: {e}"
