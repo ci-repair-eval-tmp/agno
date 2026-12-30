@@ -15,6 +15,8 @@ AGNO_DOCKER_DIR="${REPO_ROOT}/libs/infra/agno_docker"
 AGNO_AWS_DIR="${REPO_ROOT}/libs/infra/agno_aws"
 source "${CURR_DIR}/_utils.sh"
 
+export UV_EXCLUDE_NEWER="${UV_EXCLUDE_NEWER:-2025-07-29T00:00:00Z}"
+
 VENV_DIR="${REPO_ROOT}/.venv"
 PYTHON_VERSION=$(python3 --version)
 
@@ -39,6 +41,7 @@ VIRTUAL_ENV=${VENV_DIR} uv pip install yfinance
 VIRTUAL_ENV=${VENV_DIR} uv pip install google-genai==1.17.0
 VIRTUAL_ENV=${VENV_DIR} uv pip install mcp==1.9.2
 VIRTUAL_ENV=${VENV_DIR} uv pip install crawl4ai==0.6.3
+VIRTUAL_ENV=${VENV_DIR} uv pip install zep-cloud==2.22.1
 
 print_heading "Installing agno-docker"
 print_info "VIRTUAL_ENV=${VENV_DIR} uv pip install -r ${AGNO_DOCKER_DIR}/requirements.txt"
