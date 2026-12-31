@@ -1,15 +1,22 @@
 """Util logic shared by all eval modules"""
 
+from __future__ import annotations
+
 from dataclasses import asdict
 from pathlib import Path
-from typing import Optional, Union
+from typing import TYPE_CHECKING, Optional, Union
 
 from agno.utils.log import logger
+
+if TYPE_CHECKING:
+    from agno.eval.accuracy import AccuracyResult
+    from agno.eval.performance import PerformanceResult
+    from agno.eval.reliability import ReliabilityResult
 
 
 def store_result_in_file(
     file_path: str,
-    result: Union["AccuracyResult", "PerformanceResult", "ReliabilityResult"],
+    result: Union[AccuracyResult, PerformanceResult, ReliabilityResult],
     eval_id: Optional[str] = None,
     name: Optional[str] = None,
 ):
