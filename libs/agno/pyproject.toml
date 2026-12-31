@@ -101,7 +101,7 @@ mcp = ["mcp"]
 browserbase = ["browserbase", "playwright"]
 agentql = ["agentql"]
 confluence = ["atlassian-python-api"]
-zep = ["zep-cloud"]
+zep = ["zep-cloud==2.22.1"]
 google_bigquery = ["google-cloud-bigquery"]
 
 # Dependencies for Storage
