@@ -14,6 +14,16 @@ def mock_confluence():
     """Create a mock Confluence client."""
     with patch("agno.tools.confluence.Confluence") as mock_confluence_class:
         mock_client = MagicMock(spec=Confluence)
+        # Explicitly expose the client methods used by ConfluenceTools so the
+        # test does not depend on atlassian-python-api's evolving class layout.
+        for method_name in (
+            "get_all_spaces",
+            "get_page_by_title",
+            "get_all_pages_from_space",
+            "create_page",
+            "update_page",
+        ):
+            setattr(mock_client, method_name, MagicMock())
         mock_confluence_class.return_value = mock_client
         yield mock_client
 
