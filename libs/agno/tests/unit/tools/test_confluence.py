@@ -1,19 +1,37 @@
 """Unit tests for ConfluenceTools class."""
 
 import json
+from typing import Any, Dict, List, Optional, Protocol
 from unittest.mock import MagicMock, patch
 
 import pytest
-from atlassian import Confluence
 
 from agno.tools.confluence import ConfluenceTools
+
+
+class ConfluenceClient(Protocol):
+    """Interface ConfluenceTools relies on from the Confluence client."""
+
+    def get_all_spaces(self, *args: Any, **kwargs: Any) -> Dict[str, Any]: ...
+
+    def get_page_by_title(
+        self, space: str, title: str, expand: Optional[str] = None
+    ) -> Optional[Dict[str, Any]]: ...
+
+    def get_all_pages_from_space(self, space: str, *args: Any, **kwargs: Any) -> List[Dict[str, Any]]: ...
+
+    def create_page(
+        self, space: str, title: str, body: str, parent_id: Optional[str] = None
+    ) -> Dict[str, Any]: ...
+
+    def update_page(self, page_id: str, title: str, body: str) -> Dict[str, Any]: ...
 
 
 @pytest.fixture
 def mock_confluence():
     """Create a mock Confluence client."""
     with patch("agno.tools.confluence.Confluence") as mock_confluence_class:
-        mock_client = MagicMock(spec=Confluence)
+        mock_client = MagicMock(spec=ConfluenceClient)
         mock_confluence_class.return_value = mock_client
         yield mock_client
 
