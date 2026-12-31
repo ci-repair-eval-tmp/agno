@@ -4,16 +4,26 @@ import json
 from unittest.mock import MagicMock, patch
 
 import pytest
-from atlassian import Confluence
 
 from agno.tools.confluence import ConfluenceTools
+
+# The Confluence API surface that ``ConfluenceTools`` relies on. Mocking this
+# explicit interface (instead of the third-party ``Confluence`` class, whose
+# members change across releases) keeps these unit tests stable.
+_CONFLUENCE_API = [
+    "get_all_spaces",
+    "get_page_by_title",
+    "get_all_pages_from_space",
+    "create_page",
+    "update_page",
+]
 
 
 @pytest.fixture
 def mock_confluence():
     """Create a mock Confluence client."""
     with patch("agno.tools.confluence.Confluence") as mock_confluence_class:
-        mock_client = MagicMock(spec=Confluence)
+        mock_client = MagicMock(spec=_CONFLUENCE_API)
         mock_confluence_class.return_value = mock_client
         yield mock_client
 
