@@ -5805,7 +5805,7 @@ class Agent:
 
         return effective_filters
 
-    def get_previous_sessions_messages_function(self, number_of_sessions: int = 3) -> Callable:
+    def get_previous_sessions_messages_function(self, number_of_sessions: Optional[int] = 3) -> Callable:
         """Factory function to create a get_previous_session_messages function.
 
         Args:
@@ -5833,7 +5833,8 @@ class Agent:
 
             sessions = self.storage.get_all_sessions(user_id=self.user_id)
             sorted_sessions = sorted(sessions, key=lambda x: x.created_at if x.created_at else 0, reverse=True)
-            selected_sessions = sorted_sessions[:number_of_sessions]
+            sessions_limit = number_of_sessions if number_of_sessions is not None else 3
+            selected_sessions = sorted_sessions[:sessions_limit]
 
             all_messages = []
             seen_message_pairs = set()
