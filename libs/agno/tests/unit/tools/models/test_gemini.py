@@ -7,8 +7,8 @@ import pytest
 
 from agno.agent import Agent
 from agno.media import ImageArtifact, VideoArtifact
+from agno.models.google.gemini import Gemini
 from agno.tools.models.gemini import GeminiTools
-from agno.models.message import Message
 
 
 # Fixture for mock agent
@@ -259,10 +259,28 @@ def test_generate_video_exception(mock_gemini_tools, mock_agent):
     mock_agent.add_video.assert_not_called()
 
 
-def test_empty_response_handling(mock_gemini_tools, mock_agent):
+def test_empty_response_handling():
     """Test that empty responses from Gemini are handled correctly."""
     mock_response = MagicMock()
-    mock_response.generated_images = []
-    mock_gemini_tools.client.models.generate_images.return_value = mock_response
-    response = mock_gemini_tools.generate_image(mock_agent, "Test prompt")
-    assert response == "Failed to generate image: No images were generated."
+    mock_response.candidates = [
+        MagicMock(
+            content=MagicMock(
+                role="model",
+                parts=[],
+            ),
+            finishReason="STOP",
+            index=0,
+        )
+    ]
+    mock_response.usage_metadata = MagicMock(
+        prompt_token_count=16425,
+        candidates_token_count=0,
+        total_token_count=16425,
+        cached_content_token_count=13947,
+    )
+
+    parsed_response = Gemini().parse_provider_response(mock_response)
+
+    assert parsed_response.role == "assistant"
+    assert parsed_response.content == ""
+    assert parsed_response.tool_calls == []
