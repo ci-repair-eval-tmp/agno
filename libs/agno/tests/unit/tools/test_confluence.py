@@ -13,7 +13,18 @@ from agno.tools.confluence import ConfluenceTools
 def mock_confluence():
     """Create a mock Confluence client."""
     with patch("agno.tools.confluence.Confluence") as mock_confluence_class:
-        mock_client = MagicMock(spec=Confluence)
+        # Atlassian's client exposes some REST helpers dynamically, so those
+        # methods are not always present in ``dir(Confluence)`` for ``spec``.
+        mock_spec = set(dir(Confluence)).union(
+            {
+                "get_all_spaces",
+                "get_page_by_title",
+                "get_all_pages_from_space",
+                "create_page",
+                "update_page",
+            }
+        )
+        mock_client = MagicMock(spec=sorted(mock_spec))
         mock_confluence_class.return_value = mock_client
         yield mock_client
 
