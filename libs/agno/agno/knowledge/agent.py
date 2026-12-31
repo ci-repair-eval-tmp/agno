@@ -1,6 +1,6 @@
 import asyncio
 from pathlib import Path
-from typing import Any, AsyncIterator, Dict, Iterator, List, Optional, Set, Tuple
+from typing import Any, AsyncIterator, Dict, Iterator, List, Optional, Set, Tuple, Union
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -489,7 +489,7 @@ class AgentKnowledge(BaseModel):
 
     def prepare_load(
         self,
-        file_path: Path,
+        file_path: Union[Path, str],
         allowed_formats: Optional[List[str]],
         metadata: Optional[Dict[str, Any]] = None,
         recreate: bool = False,
@@ -506,12 +506,13 @@ class AgentKnowledge(BaseModel):
         """
         # 1. Validate file path
         if not is_url:
-            if not file_path.exists():
+            _file_path = Path(file_path)
+            if not _file_path.exists():
                 logger.error(f"File not found: {file_path}")
                 return False
 
-            if file_path.suffix not in allowed_formats:  # type: ignore
-                logger.error(f"Unsupported file format: {file_path.suffix}")
+            if _file_path.suffix not in allowed_formats:  # type: ignore
+                logger.error(f"Unsupported file format: {_file_path.suffix}")
                 return False
 
         # 2. Track metadata
@@ -537,7 +538,7 @@ class AgentKnowledge(BaseModel):
 
     async def aprepare_load(
         self,
-        file_path: Path,
+        file_path: Union[Path, str],
         allowed_formats: List[str],
         metadata: Optional[Dict[str, Any]] = None,
         recreate: bool = False,
@@ -554,12 +555,13 @@ class AgentKnowledge(BaseModel):
         """
         # 1. Validate file path
         if not is_url:
-            if not file_path.exists():
+            _file_path = Path(file_path)
+            if not _file_path.exists():
                 logger.error(f"File not found: {file_path}")
                 return False
 
-            if file_path.suffix not in allowed_formats:
-                logger.error(f"Unsupported file format: {file_path.suffix}")
+            if _file_path.suffix not in allowed_formats:
+                logger.error(f"Unsupported file format: {_file_path.suffix}")
                 return False
 
         # 2. Track metadata
