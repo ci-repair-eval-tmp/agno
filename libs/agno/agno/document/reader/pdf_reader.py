@@ -99,8 +99,8 @@ class PDFReader(BasePDFReader):
                 # Use the full path to ensure uniqueness
                 doc_name = pdf.replace("/", "_").replace(" ", "_")
             else:
-                # Use the full path for file objects as well
-                doc_name = pdf.name.replace("/", "_").replace(" ", "_")
+                # Use the file name (without the extension) as the document name
+                doc_name = Path(pdf.name).stem
         except Exception:
             doc_name = "pdf"
 
@@ -132,8 +132,8 @@ class PDFReader(BasePDFReader):
                 # Use the full path to ensure uniqueness
                 doc_name = pdf.replace("/", "_").replace(" ", "_")
             else:
-                # Use the full path for file objects as well
-                doc_name = pdf.name.replace("/", "_").replace(" ", "_")
+                # Use the file name (without the extension) as the document name
+                doc_name = Path(pdf.name).stem
         except Exception:
             doc_name = "pdf"
 
