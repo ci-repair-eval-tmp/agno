@@ -5731,7 +5731,7 @@ class Team:
                     self.run_response.add_member_run(agent.run_response)
 
                     # Update team session state
-                    self._update_team_session_state(current_agent)
+                    self._update_team_session_state(agent)
 
                     # Update the team media
                     self._update_team_media(agent.run_response)
