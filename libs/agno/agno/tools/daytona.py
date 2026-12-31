@@ -2,8 +2,6 @@ import json
 from os import getenv
 from typing import Any, Dict, List, Optional
 
-from daytona_sdk import Daytona
-
 from agno.tools import Toolkit
 from agno.utils.code_execution import prepare_python_code
 from agno.utils.log import logger
@@ -12,6 +10,7 @@ try:
     from daytona_sdk import (
         CodeLanguage,
         CreateSandboxParams,
+        Daytona,
         DaytonaConfig,
         Sandbox,
         SandboxTargetRegion,
