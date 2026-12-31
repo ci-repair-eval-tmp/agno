@@ -30,10 +30,10 @@ def get_function_call(
         try:
             try:
                 _arguments = json.loads(arguments)
-            except Exception as e:
+            except json.JSONDecodeError:
                 import ast
                 _arguments = ast.literal_eval(arguments)
-        except Exception as e:
+        except (ValueError, TypeError, SyntaxError) as e:
             log_error(f"Unable to decode function arguments:\n{arguments}\nError: {e}")
             function_call.error = (
                 f"Error while decoding function arguments: {e}\n\n"
