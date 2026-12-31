@@ -1,5 +1,5 @@
 from collections import OrderedDict
-from typing import Any, Callable, Dict, List, Optional, Union
+from typing import Any, Callable, Dict, List, Optional
 
 from agno.tools.function import Function
 from agno.utils.log import log_debug, logger
@@ -42,8 +42,8 @@ class Toolkit:
         self.functions: Dict[str, Function] = OrderedDict()
         self.instructions: Optional[str] = instructions
         self.add_instructions: bool = add_instructions
-        self.stop_after_tool_function = stop_after_tool_function or []
-        self.show_result = show_result
+        self.stop_after_tool_function: List[str] = stop_after_tool_function or []
+        self.show_result: bool = show_result if show_result is not None else False
 
         self._check_tools_filters(
             available_tools=[tool.__name__ for tool in tools], include_tools=include_tools, exclude_tools=exclude_tools
