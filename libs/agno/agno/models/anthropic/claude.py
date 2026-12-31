@@ -451,7 +451,14 @@ class Claude(Model):
         return model_response
 
     def parse_provider_response_delta(
-        self, response: Union[ContentBlockDeltaEvent, ContentBlockStopEvent, MessageDeltaEvent]
+        self,
+        response: Union[
+            ContentBlockStartEvent,
+            ContentBlockDeltaEvent,
+            ContentBlockStopEvent,
+            MessageDeltaEvent,
+            MessageStopEvent,
+        ],
     ) -> ModelResponse:
         """
         Parse the Claude streaming response into ModelProviderResponse objects.
@@ -502,7 +509,7 @@ class Claude(Model):
                     }
                 ]
 
-        # Capture citations from the final response
+        # Capture citations from the final response and handle message completion/usage metrics
         elif isinstance(response, MessageStopEvent):
             model_response.citations = Citations(raw=[], urls=[], documents=[])
             for block in response.message.content:
@@ -519,9 +526,6 @@ class Claude(Model):
                         model_response.citations.documents.append(
                             DocumentCitation(document_title=citation.document_title, cited_text=citation.cited_text)  # type: ignore
                         )
-
-        # Handle message completion and usage metrics
-        elif isinstance(response, MessageStopEvent):
             if response.message.usage is not None:
                 model_response.response_usage = response.message.usage
 
