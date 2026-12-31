@@ -291,7 +291,7 @@ class Agent:
         session_id: Optional[str] = None,
         session_name: Optional[str] = None,
         session_state: Optional[Dict[str, Any]] = None,
-        search_previous_sessions_history: Optional[bool] = False,
+        search_previous_sessions_history: bool = False,
         number_of_sessions: Optional[int] = None,
         context: Optional[Dict[str, Any]] = None,
         add_context: bool = False,
@@ -5805,7 +5805,7 @@ class Agent:
 
         return effective_filters
 
-    def get_previous_sessions_messages_function(self, number_of_sessions: int = 3) -> Callable:
+    def get_previous_sessions_messages_function(self, number_of_sessions: Optional[int] = 3) -> Callable:
         """Factory function to create a get_previous_session_messages function.
 
         Args:
@@ -5815,6 +5815,9 @@ class Agent:
         Returns:
             Callable: A function that retrieves messages from previous sessions
         """
+
+        if number_of_sessions is None:
+            number_of_sessions = 3
 
         def get_previous_session_messages(max_messages_per_session: int = 10) -> str:
             """Use this function to retrieve messages from previous chat sessions.
