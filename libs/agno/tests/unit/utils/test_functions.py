@@ -1,13 +1,13 @@
 import json
+
 import pytest
-from typing import Dict, Optional
 
 from agno.tools.function import Function, FunctionCall
 from agno.utils.functions import get_function_call
 
 
 @pytest.fixture
-def sample_functions() -> Dict[str, Function]:
+def sample_functions() -> dict[str, Function]:
     return {
         "test_function": Function(
             name="test_function",
@@ -94,12 +94,7 @@ def test_get_function_call_non_dict_arguments(sample_functions):
 
 def test_get_function_call_argument(sample_functions):
     """Test argument sanitization for boolean and null values."""
-    arguments = json.dumps({
-        "param1": "None",
-        "param2": "True",
-        "param3": "False",
-        "param4": "  test  ",
-    })
+    arguments = json.dumps({"param1": "None", "param2": "True", "param3": "False", "param4": "  test  "})
 
     result = get_function_call(
         name="test_function",
